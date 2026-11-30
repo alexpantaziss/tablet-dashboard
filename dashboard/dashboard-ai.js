@@ -1,18 +1,18 @@
-/* dashboard-ai.js: συνομιλία με το Gemini (Google) μέσα από το Telegram.
+/* dashboard-ai.js: chat with Gemini (Google) through Telegram.
 
-   Ό,τι γράψεις στο bot και δεν είναι εντολή πάει στο Gemini, μαζί με:
-   - την ώρα και τη μέρα,
-   - τον καιρό (τώρα, σήμερα, αύριο, τις επόμενες ώρες),
-   - το κείμενο που δείχνει το dashboard (λεωφορεία, ημερολόγιο, ειδήσεις, διαδρομή κ.λπ.),
-   - την κατάσταση του tablet.
-   Το Gemini μπορεί να τρέξει και τις εντολές του dashboard (π.χ. "στείλε μου φωτογραφία του δωματίου").
-   Δεν μπορεί να τρέξει ενημέρωση, επαναφορά ή αναβάθμιση.
+   Anything you send to the bot that is not a command goes to Gemini, together with:
+   - the time and the day,
+   - the weather (now, today, tomorrow, the next few hours),
+   - the text the dashboard is showing (buses, calendar, news, commute, etc.),
+   - the tablet's status.
+   Gemini can also run dashboard commands (e.g. "send me a photo of the room").
+   It cannot run update, rollback or upgrade.
 
-   Κλειδί: SECRETS.GEMINI_KEY στο dashboard-secrets.js (aistudio.google.com/apikey). Χωρίς κλειδί, το αρχείο δεν κάνει τίποτα.
-   Ρυθμίσεις: CONFIG.AI στο dashboard.html.
+   Key: SECRETS.GEMINI_KEY in dashboard-secrets.js (aistudio.google.com/apikey). Without a key, this file does nothing.
+   Settings: CONFIG.AI in dashboard.html.
 
-   Προσοχή: στο δωρεάν πακέτο η Google μπορεί να χρησιμοποιεί τα μηνύματα για να βελτιώνει τα μοντέλα της.
-   Τα κλειδιά και τα tokens του dashboard δεν στέλνονται ποτέ. */
+   Note: on the free tier Google may use the messages to improve its models.
+   The dashboard's keys and tokens are never sent. */
 (function(){
 "use strict";
 var KEY = (window.SECRETS && SECRETS.GEMINI_KEY) || "";
@@ -22,7 +22,7 @@ if(!KEY || window.DEMO || A.enabled === false) return;
 var API = "https://generativelanguage.googleapis.com/v1beta/";
 var hist = [], lastAt = 0;
 
-// Οι εντολές που επιτρέπεται να τρέξει το AI (ονόματα που ήδη καταλαβαίνει το dashboard)
+// Commands the AI is allowed to run (names the dashboard already understands)
 var CMDS = {
   screenshot: "φωτογραφία της οθόνης του tablet",
   camera: "φωτογραφία του δωματίου από την κάμερα του tablet",
@@ -43,8 +43,8 @@ function post(url, body){
   });
 }
 
-/* ---- Μοντέλα: τα 3 νεότερα "flash" που δίνει η Google (η λίστα ελέγχεται μία φορά τη μέρα), και ένα "flash-lite" για εφεδρεία.
-   Αν το πρώτο έχει πολύ κίνηση ή τελείωσε το όριό του, δοκιμάζει το επόμενο. CONFIG.AI.model μπαίνει πρώτο. ---- */
+/* ---- Models: the 3 newest "flash" models Google offers (the list is checked once a day), plus one "flash-lite" as a fallback.
+   If the first is overloaded or out of quota, the next one is tried. CONFIG.AI.model goes first. ---- */
 var FALLBACK = ["gemini-flash-latest", "gemini-flash-lite-latest"];
 function models(){
   var pre = A.model ? [A.model] : [];
@@ -64,7 +64,7 @@ function models(){
   }).catch(function(){ return pre.concat(FALLBACK); });
 }
 
-/* ---- Σειρά δοκιμής: πρώτα αυτό που απάντησε την τελευταία φορά. Όποιο απέτυχε, παραλείπεται για 30 λεπτά. ---- */
+/* ---- Try order: first the one that answered last time. Any model that failed is skipped for 30 minutes. ---- */
 function getJ(k){ try{ return JSON.parse(localStorage.getItem(k) || "null"); }catch(e){ return null; } }
 function setJ(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
 function good(m){ setJ("hcc_ai_good", m); var b = getJ("hcc_ai_bad") || {}; if(b[m]){ delete b[m]; setJ("hcc_ai_bad", b); } }
@@ -72,12 +72,12 @@ function bad(m){ var b = getJ("hcc_ai_bad") || {}; b[m] = Date.now() + 30 * 6000
 function order(list){
   var b = getJ("hcc_ai_bad") || {}, g = getJ("hcc_ai_good"), now = Date.now();
   var ok = list.filter(function(m){ return !(b[m] > now); });
-  if(!ok.length) ok = list.slice();                       // όλα "κακά": ξαναδοκιμάζει όλα
+  if(!ok.length) ok = list.slice();                       // all "bad": try all of them again
   if(g && ok.indexOf(g) > 0){ ok.splice(ok.indexOf(g), 1); ok.unshift(g); }
   return ok;
 }
 
-/* ---- Τι ξέρει το dashboard αυτή τη στιγμή ---- */
+/* ---- What the dashboard knows right now ---- */
 var WD = ["Κυριακή", "Δευτέρα", "Τρίτη", "Τετάρτη", "Πέμπτη", "Παρασκευή", "Σάββατο"];
 function two(n){ return ("0" + n).slice(-2); }
 function weatherText(){
@@ -130,10 +130,10 @@ var TOOLS = [{ functionDeclarations: [{
   parameters: { type: "OBJECT", properties: { command: { type: "STRING", enum: Object.keys(CMDS) } }, required: ["command"] }
 }]}];
 
-/* ---- Μία ερώτηση: επιστρέφει Promise με το κείμενο της απάντησης ---- */
+/* ---- One question: returns a Promise with the reply text ---- */
 window.aiChat = function(text){
   if(/^(ξέχνα|ξεχνα|νέα συζήτηση|νεα συζητηση|reset)$/i.test(text.trim())){ hist = []; return Promise.resolve("🧹 Ξεκινάμε από την αρχή."); }
-  // η συζήτηση "θυμάται" τα τελευταία μηνύματα, για 30 λεπτά
+  // the conversation "remembers" the last messages, for 30 minutes
   if(Date.now() - lastAt > (A.memoryMin || 30) * 60000) hist = [];
   lastAt = Date.now();
   var contents = hist.concat([{ role: "user", parts: [{ text: text }] }]);
@@ -145,7 +145,7 @@ window.aiChat = function(text){
       contents: contents,
       tools: TOOLS
     }).then(function(j){ good(m); return j; }, function(e){
-      // κίνηση (503), όριο (429), αποσύρθηκε (404), σφάλμα της Google (500), ή δεν απάντησε (χωρίς status): το επόμενο μοντέλο
+      // overloaded (503), quota (429), retired (404), Google error (500), or no answer (no status): try the next model
       if((!e.status || /^(404|429|500|503)$/.test(String(e.status))) && i + 1 < list.length){
         if(e.status === 404) try{ localStorage.removeItem("hcc_ai_models"); }catch(x){}
         bad(m);

@@ -2,41 +2,41 @@
 <html lang="el">
 <head>
 <meta charset="utf-8">
-<!-- Κρατάει τα σφάλματα JavaScript από την πρώτη στιγμή, για την αναφορά σφαλμάτων (dashboard-kiosk.js) -->
+<!-- Captures JavaScript errors from the very start, for the error reports (dashboard-kiosk.js) -->
 <script>window.__errs=[];window.addEventListener("error",function(e){if(__errs.length<20)__errs.push({t:Date.now(),m:(e.message||"σφάλμα")+" ("+String(e.filename||"").split("/").pop().split("?")[0]+":"+(e.lineno||0)+")"});});</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <meta name="theme-color" content="#0b0f17">
 <title>Home Control Center</title>
 <!--
-  HOME CONTROL CENTER για Huawei MediaPad T3 10 (1280x800, landscape)
+  HOME CONTROL CENTER for Huawei MediaPad T3 10 (1280x800, landscape)
 
-  ΓΡΗΓΟΡΗ ΕΓΚΑΤΑΣΤΑΣΗ
-  1. Συμπλήρωσε το CONFIG πιο κάτω (στάση ΟΑΣΑ, διεύθυνση δουλειάς, πάροχος internet).
-  2. Αντέγραψε το αρχείο στο tablet, π.χ. στον φάκελο Download.
-  3. Εγκατάσταση Fully Kiosk Browser από το Play Store.
+  QUICK SETUP
+  1. Fill in CONFIG below (OASA stop, work address, internet provider), or better, dashboard-config.js.
+  2. Copy the files to the tablet, e.g. to the Download folder.
+  3. Install Fully Kiosk Browser from the Play Store.
      Start URL: file:///sdcard/Download/dashboard.html
-  4. Στο Fully: Keep Screen On, Fullscreen Mode, Launch on Boot.
+  4. In Fully: Keep Screen On, Fullscreen Mode, Launch on Boot.
 
-  Δοκιμή χωρίς internet ή ρυθμίσεις: πρόσθεσε ?demo=1 στο τέλος της διεύθυνσης.
+  Try it without internet or settings: add ?demo=1 to the end of the address.
 -->
 <style>
   /* ------------------------------------------------------------------
-     Μονάδες: 1rem = 16 px όταν η σελίδα είναι 1280x800.
-     Στο MediaPad (density 213, DPR 1.33) το WebView βλέπει 960x600 CSS px,
-     οπότε το 1rem γίνεται 12 CSS px = 16 φυσικά pixel. Ίδιο φυσικό μέγεθος παντού.
-     Χωρίς blur, χωρίς σκιές, χωρίς συνεχή animation: το "γυαλί" είναι
-     ημιδιάφανο λευκό πάνω σε σταθερό (μία φορά ζωγραφισμένο) φόντο.
+     Units: 1rem = 16 px when the page is 1280x800.
+     On the MediaPad (density 213, DPR 1.33) the WebView sees 960x600 CSS px,
+     so 1rem becomes 12 CSS px = 16 physical pixels. Same physical size everywhere.
+     No blur, no shadows, no continuous animation: the "glass" is
+     semi-transparent white over a static (painted once) background.
      ------------------------------------------------------------------ */
   :root{
     --bg:#0b0e14;
-    --surface:rgba(255,255,255,.055);      /* κάρτες */
-    --surface-2:rgba(255,255,255,.085);    /* στοιχεία μέσα σε κάρτες */
+    --surface:rgba(255,255,255,.055);      /* cards */
+    --surface-2:rgba(255,255,255,.085);    /* elements inside cards */
     --surface-press:rgba(255,255,255,.16);
     --hairline:rgba(255,255,255,.10);
-    --text:#f2f4f7;      /* κύριο κείμενο */
-    --text-2:#b1bac6;    /* δευτερεύον */
-    --text-3:#98a3b2;    /* τρίτο επίπεδο: μόνο ώρες, πηγές */
-    --accent:#7cc0ff;    /* πληροφορία, βροχή, ενότητες */
+    --text:#f2f4f7;      /* primary text */
+    --text-2:#b1bac6;    /* secondary */
+    --text-3:#98a3b2;    /* tertiary: times and sources only */
+    --accent:#7cc0ff;    /* information, rain, sections */
     --ok:#3ddc8f; --warn:#f7c350; --bad:#ff7d88;
     --r:1.375rem; --r-sm:.875rem;
   }
@@ -53,7 +53,7 @@
     user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
   #app{height:100vh;display:flex;flex-direction:column;padding:.875rem 1.25rem 1.125rem;gap:.875rem}
 
-  /* Κεφαλίδα: το ρολόι είναι το πρώτο πράγμα που διαβάζεις από την άλλη άκρη του δωματίου */
+  /* Header: the clock is the first thing you read from across the room */
   header{display:flex;align-items:center;gap:1.5rem;flex:0 0 auto;padding:0 .25rem}
   #clock{font-size:5.125rem;font-weight:500;letter-spacing:-.045em;line-height:.92;font-variant-numeric:tabular-nums}
   .hd-mid{display:flex;flex-direction:column;gap:.25rem;flex:1;min-width:0}
@@ -66,37 +66,37 @@
   .pill.dot-only{padding:0;width:3rem;justify-content:center} .pill.dot-only #net-txt{display:none}
   button.pill:active{background:var(--surface-press)}
 
-  /* Κουκκίδες κατάστασης: χρώμα ΚΑΙ σχήμα (εντάξει = γεμάτος κύκλος,
-     προσοχή = ρόμβος, σφάλμα = δαχτυλίδι), ώστε να μη στηρίζεται μόνο στο χρώμα */
+  /* Status dots: colour AND shape (ok = filled circle,
+     warning = diamond, error = ring), so they never rely on colour alone */
   .dot{width:.75rem;height:.75rem;border-radius:50%;background:#5f6a7a;display:inline-block;flex:0 0 auto}
   .dot.ok{background:var(--ok)}
   .dot.warn{background:var(--warn);border-radius:2px;transform:rotate(45deg) scale(.9)}
   .dot.bad{background:transparent;border:3px solid var(--bad)}
 
-  /* Πλέγμα */
+  /* Grid */
   main{flex:1;display:grid;gap:.875rem;min-height:0}
-  /* Ημερήσια: καιρός | ειδήσεις + coffee corner | VPN + λεωφορεία κάτω δεξιά.
-     Αν ενεργοποιηθεί το Σπίτι ή στηθεί το Pi-hole, μπαίνουν ανάμεσα και τα λεωφορεία μικραίνουν. */
+  /* Daytime: weather | news + coffee corner | VPN + buses bottom right.
+     If Home is enabled or Pi-hole is set up, they go in between and the buses shrink. */
   body.daily main{grid-template-columns:1.08fr 1.42fr .95fr;grid-template-rows:auto 1fr 12.75rem;
     grid-template-areas:"weather news vpn" "weather news bus" "weather coffee bus"}
   html:not(.no-home) body.daily main{grid-template-areas:"weather news vpn" "weather news home" "weather coffee bus"}
   html:not(.no-pihole) body.daily main{grid-template-areas:"weather news vpn" "weather news pihole" "weather coffee bus"}
-  /* Πρωινή: καιρός | λεωφορεία | διαδρομή, coffee corner, ειδήσεις */
+  /* Morning: weather | buses | commute, coffee corner, news */
   body.morning main{grid-template-columns:1fr 1.12fr 1fr;grid-template-rows:auto auto 1fr;
     grid-template-areas:"weather bus route" "weather bus coffee" "weather bus news"}
-  /* Πρωινή γραφείου: μία σταθερή οθόνη. Διαδρομή πάνω αριστερά (το πρώτο που κοιτάς), από κάτω η μέρα,
-     στη μέση ο καιρός, δεξιά οι ειδήσεις. Χωρίς λεωφορεία, coffee corner, Spotify και τελείες σελίδων. */
+  /* Office morning: one fixed screen. Commute at the top left (the first thing you look at), the day below it,
+     weather in the middle, news on the right. No buses, coffee corner, Spotify or page dots. */
   body.commute main{grid-template-columns:1.2fr 1fr 1fr;grid-template-rows:auto 1fr;
     grid-template-areas:"route weather news" "vpn weather news"}
   body.commute #c-bus, body.commute #c-coffee, body.commute #c-spot, body.commute #c-pihole, body.commute #c-home{display:none !important}
   body.commute #pager, body.commute #mode-btn, body.commute #run-pill{display:none !important}
   body.commute #cal-mini{display:none}
   #c-weather{grid-area:weather} #c-news{grid-area:news} #c-vpn{grid-area:vpn}
-  /* Ημερολόγιο στη θέση του VPN. Το VPN κρύβεται, ο κώδικάς του μένει. */
+  /* Calendar in the VPN slot. The VPN card is hidden, its code stays. */
   #c-cal{grid-area:vpn} #c-vpn{display:none !important} body.morning #c-cal{display:none}
   #c-pihole{grid-area:pihole} #c-bus{grid-area:bus} #c-route{grid-area:route}
   #c-home{grid-area:home} #c-coffee{grid-area:coffee}
-  /* Spotify: στη θέση του καφέ όσο παίζει μουσική. Η πρόοδος είναι λευκή, γιατί το πράσινο εδώ σημαίνει "εντάξει". */
+  /* Spotify: in the coffee slot while music plays. The progress bar is white, because green here means "ok". */
   #c-spot{grid-area:coffee;display:none;padding:1rem 1.25rem}
   html.spot-on #c-spot{display:flex} html.spot-on #c-coffee{display:none}
   .sp-wrap{display:flex;gap:1.125rem;align-items:center;flex:1;min-height:0}
@@ -118,18 +118,18 @@
   .sp-pp{width:3rem;height:3rem;background:var(--text);color:#0b0f14}
   .sp-pp svg{width:1.5rem;height:1.5rem}
   .sp-pp:active{background:#d5dbe3}
-  /* Σύστημα (διάγνωση πηγών): κρυμμένο, ο κώδικας του μένει. */
+  /* System (source diagnostics): hidden, its code stays. */
   #c-system{display:none}
   body.daily #c-route{display:none}
   body.morning #c-vpn, body.morning #c-pihole, body.morning #c-home{display:none}
-  /* Οι κλάσεις no-home / no-pihole μπαίνουν στο <html> από το script στο τέλος */
+  /* The no-home / no-pihole classes are added to <html> by the script at the end */
   html.no-home #c-home{display:none}
   html.no-pihole #c-pihole{display:none}
-  /* Ημερήσια: πιο μαζεμένα λεωφορεία */
+  /* Daytime: more compact buses */
   body.daily .b-stop{font-size:1rem}
   body.daily .b-row{padding:.5rem 0}
   body.daily .b-line{font-size:1.375rem;min-width:3.75rem}
-  body.daily .b-desc{display:none}   /* η κατεύθυνση φαίνεται ήδη από τον τίτλο της στάσης */
+  body.daily .b-desc{display:none}   /* the direction is already clear from the stop title */
   body.daily .b-min{font-size:2.125rem;min-width:4.75rem;margin-left:auto}
 
   .card{background:var(--surface);border:1px solid var(--hairline);border-radius:var(--r);
@@ -142,7 +142,7 @@
   .muted{color:var(--text-2)} .dim{color:var(--text-3)}
   .err{color:var(--warn);font-size:1.125rem;line-height:1.4}
 
-  /* Καιρός */
+  /* Weather */
   .w-now{display:flex;align-items:center;gap:.875rem}
   .w-ico{font-size:3.75rem;line-height:1}
   .w-now > div:last-child{min-width:0}
@@ -161,7 +161,7 @@
   .w-h .t{font-size:1rem;color:var(--text-2);font-variant-numeric:tabular-nums}
   .w-h .i{font-size:1.375rem;margin:.125rem 0;line-height:1.3}
   .w-h .v{font-size:1.1875rem;font-weight:600}
-  /* το ύψος της μπάρας το βάζει το JS σε px (έως 50px), γι' αυτό εδώ μένει σε px */
+  /* the bar height is set by JS in px (up to 50px), so it stays in px here */
   .w-h .bar{height:50px;display:flex;align-items:flex-end;justify-content:center;margin-top:.25rem}
   .w-h .bar i{display:block;width:56%;background:var(--accent);border-radius:3px 3px 0 0;min-height:2px}
   .w-h .p{font-size:.875rem;color:var(--accent);font-weight:500;margin-top:.125rem}
@@ -172,17 +172,17 @@
   .w-d .mm b{font-weight:600}
   .w-sun{font-size:1rem;color:var(--text-3);margin-top:.375rem}
 
-  /* Ειδήσεις: λιγότεροι, μεγαλύτεροι τίτλοι. Όσοι δεν χωράνε κρύβονται ολόκληροι,
-     αντί να κόβονται στη μέση. (Το h3 είναι το 1ο παιδί, άρα n+5 = από τον 4ο τίτλο.) */
+  /* News: fewer, larger headlines. Those that do not fit are hidden whole,
+     instead of being cut in half. (The h3 is the 1st child, so n+5 = from the 4th headline on.) */
   .n-sec{margin-bottom:.75rem}
   .n-sec h3{font-size:1rem;color:var(--accent);font-weight:700;margin-bottom:.125rem}
   .n-item{padding:.5625rem 0;border-top:1px solid var(--hairline);font-size:1.3125rem;font-weight:500;line-height:1.28}
   .n-sec h3 + .n-item{border-top:0}
   .n-item:active, .n-item.sending{background:rgba(255,255,255,.06)}
   .n-item .meta{font-size:1rem;font-weight:400;color:var(--text-3);margin-top:.1875rem}
-  /* κάθε τίτλος το πολύ 2 γραμμές με "…", ώστε να μη σπρώχνει τους υπόλοιπους έξω */
+  /* each headline at most 2 lines with "…", so it does not push the others out */
   .n-t{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-  /* Η στήλη ειδήσεων κυλάει με το δάχτυλο. Το σβήσιμο στο κάτω μέρος δείχνει ότι υπάρχουν κι άλλοι τίτλοι. */
+  /* The news column scrolls with a finger. The fade at the bottom shows there are more headlines. */
   #n-body{overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;
     -webkit-mask-image:linear-gradient(to bottom,#000 calc(100% - 2.5rem),transparent);mask-image:linear-gradient(to bottom,#000 calc(100% - 2.5rem),transparent)}
   #n-body::-webkit-scrollbar{width:0;height:0}
@@ -192,20 +192,20 @@
   .n-fade{animation:fade .5s ease}
   @keyframes fade{from{opacity:0}to{opacity:1}}
 
-  /* Μικρές κάρτες κατάστασης */
+  /* Small status cards */
   .st-big{display:flex;align-items:center;gap:.75rem;font-size:1.875rem;font-weight:600;line-height:1.15;margin-bottom:.375rem}
   .st-big .dot{width:1.0625rem;height:1.0625rem}
   .st-big .dot.bad{border-width:4px}
   .kv{font-size:1rem;color:var(--text-2);line-height:1.4}
-  .kv b{color:var(--text);font-weight:600;word-break:break-all}  /* IPv6 αναδιπλώνεται */
+  .kv b{color:var(--text);font-weight:600;word-break:break-all}  /* IPv6 wraps */
 
-  /* Σπίτι: μεγάλα κουμπιά που ανοίγουν τις εφαρμογές των συσκευών */
+  /* Home: large buttons that open the device apps */
   .home-grid{display:grid;grid-template-columns:1fr 1fr;gap:.5rem}
   .home-grid .btn{justify-content:flex-start;gap:.5rem;min-height:2.875rem;padding:0 .75rem;font-size:1.0625rem;white-space:nowrap;overflow:hidden}
   .home-grid .btn .ic{font-size:1.375rem;line-height:1}
   .home-grid .btn.missing{opacity:.45}
 
-  /* Coffee corner: μήνυμα ανάλογα με ώρα/μέρα/θερμοκρασία, και λέξη της ημέρας */
+  /* Coffee corner: a message depending on time/day/temperature, and a word of the day */
   .cf{display:flex;gap:1rem;height:100%}
   .cf > div{flex:1;min-width:0}
   .cf-sep{flex:0 0 1px !important;background:var(--hairline)}
@@ -228,7 +228,7 @@
   .sys-list .row{display:flex;align-items:center;gap:.625rem}
   .sys-list .row span:last-child{margin-left:auto;color:var(--text-3);font-variant-numeric:tabular-nums}
 
-  /* ΟΑΣΑ: το βασικό του πρωινού, τα λεπτά είναι το μεγαλύτερο νούμερο της οθόνης μετά το ρολόι */
+  /* OASA: the core of the morning; the minutes are the biggest number on screen after the clock */
   .b-stop{font-size:1.125rem;color:var(--text-2);margin-bottom:.25rem}
   .b-row{display:flex;align-items:center;gap:.875rem;padding:.6875rem 0;border-top:1px solid var(--hairline)}
   .b-stop + .b-row{border-top:0}
@@ -241,26 +241,26 @@
   .b-min.soon{color:var(--ok)}
   .b-empty{font-size:1.125rem;color:var(--text-2);padding:1.25rem 0;line-height:1.45}
 
-  /* Διαδρομή */
+  /* Commute */
   .r-dest{font-size:1.3125rem;margin-bottom:.875rem;line-height:1.35}
 
-  /* Νυχτερινό χαμήλωμα και ειδοποίηση */
+  /* Night dimming and notification */
   #dim{position:fixed;top:0;right:0;bottom:0;left:0;background:#000;opacity:0;pointer-events:none;transition:opacity 2s}
   body.night #dim{opacity:.55}
   #toast{position:fixed;left:50%;bottom:1.25rem;transform:translateX(-50%);background:#232a35;border:1px solid var(--hairline);
          padding:.75rem 1.25rem;border-radius:var(--r-sm);font-size:1.125rem;opacity:0;transition:opacity .4s;pointer-events:none}
   #toast.show{opacity:1}
 
-  /* Ποιότητα αέρα, UV, γύρη: δεύτερη σειρά στην κάρτα Καιρός */
+  /* Air quality, UV, pollen: second row in the Weather card */
   .w-stats.air{margin-top:-.125rem}
   .w-stat .lv{display:flex;align-items:center;gap:.4375rem}
   .w-stat .lv .dot{width:.625rem;height:.625rem}
   .w-stat .lv .dot.bad{border-width:2px}
   .w-stat span{display:block;overflow:hidden;text-overflow:ellipsis}
 
-  /* Ημερολόγιο: ώρα σε σταθερή στήλη, τίτλος σε μία γραμμή, το τρέχον με κουκκίδα + "τώρα" */
+  /* Calendar: time in a fixed column, title on one line, the current one with a dot + "now" */
   .cal-list{display:flex;flex-direction:column}
-  /* μικρός μήνας στην κύρια οθόνη (πατιέται: ανοίγει η οθόνη 3) */
+  /* small month on the main screen (tappable: opens screen 3) */
   #cal-mini{cursor:pointer;margin:-.125rem 0 .375rem;border-radius:var(--r-sm)}
   #cal-mini:active{background:rgba(255,255,255,.04)}
   .mm-t{font-size:.875rem;font-weight:700;color:var(--accent);margin-bottom:.125rem}
@@ -283,11 +283,11 @@
   .cal-more{font-size:1rem;color:var(--text-3);margin-top:.375rem}
   .cal-empty{font-size:1.125rem;color:var(--text-2);line-height:1.4}
 
-  /* Οθόνη 2 (σύρσιμο αριστερά): φαρμακεία και αέρας */
+  /* Screen 2 (swipe left): pharmacies and air */
   #screen2{display:none;flex:1;min-height:0;gap:.875rem;grid-template-columns:1.55fr 1fr}
   html.s2 main, html.s3 main{display:none}
   html.s2 #screen2{display:grid}
-  /* Οθόνη 3: ημερολόγιο μήνα + επόμενα */
+  /* Screen 3: month calendar + upcoming */
   #screen3{display:none;flex:1;min-height:0}
   html.s3 #screen3{display:flex}
   #c-month{flex:1}
@@ -347,8 +347,8 @@
   .aq-rows .row{display:flex;align-items:center;gap:.625rem;padding:.4375rem 0;border-top:1px solid var(--hairline)}
   .aq-rows .row span:last-child{margin-left:auto;font-weight:600;font-variant-numeric:tabular-nums}
 
-  /* Νυχτερινή οθόνη: μαύρο φόντο, μόνο ρολόι και τα απαραίτητα, χαμηλή φωτεινότητα κειμένου.
-     Ένα άγγιγμα δείχνει το κανονικό dashboard για 2 λεπτά. */
+  /* Night screen: black background, only the clock and the essentials, low text brightness.
+     One tap shows the regular dashboard for 2 minutes. */
   #nightv{position:fixed;top:0;right:0;bottom:0;left:0;z-index:7;background:#000;display:none;
           flex-direction:column;align-items:center;justify-content:center;color:#7d8794;text-align:center}
   body.night #nightv{display:flex}
@@ -364,10 +364,10 @@
   #dim{z-index:5} #toast{z-index:9}
 
   /* ------------------------------------------------------------------
-     ΘΕΜΑ (Apple HIG, dark-mode.md, color.md): φωτεινό τη μέρα, σκούρο από τη δύση ως την ανατολή.
-     Η κλάση light ή dark μπαίνει στο <html> από το dashboard-frame.js. Επίπεδα όπως στο iOS:
-     φόντο (grouped background), κάρτες, στοιχεία μέσα σε κάρτες. Χωρίς σκιές και χωρίς blur.
-     Αντίθεση πάνω στις κάρτες: κύριο κείμενο 17:1, δευτερεύον 10:1, τρίτο επίπεδο 6:1, χρώματα κατάστασης από 5:1.
+     THEME (Apple HIG, dark mode, color): light during the day, dark from sunset to sunrise.
+     The light or dark class is added to <html> by dashboard-frame.js. Layers as in iOS:
+     background (grouped background), cards, elements inside cards. No shadows and no blur.
+     Contrast on cards: primary text 17:1, secondary 10:1, tertiary 6:1, status colours from 5:1.
      ------------------------------------------------------------------ */
   html.dark{
     --bg:#000000; --surface:#1c1c1e; --surface-2:#2c2c2e; --surface-press:#3a3a3c; --hairline:#38383a;
@@ -400,7 +400,7 @@
   html.light #eq-banner{background:#fff4e5;border-color:rgba(166,75,0,.45)}
   html.light #eq-banner, html.dark #eq-banner{box-shadow:none}
   html.light .q-mag.m4, html.light .q-mag.m5{color:#fff}
-  /* Κάρτα Σύστημα: στην οθόνη 2, κάτω από τον αέρα (εκεί φαίνεται και η κατάσταση του iCloud) */
+  /* System card: on screen 2, below the air card (the iCloud status also shows there) */
   #screen2{grid-template-rows:1fr auto}
   #screen2 #c-pharm{grid-row:1 / span 2}
   #screen2 #c-system{display:flex}
@@ -464,7 +464,7 @@
       </div>
     </section>
 
-    <!-- Spotify: παίρνει τη θέση του Coffee corner όσο παίζει μουσική (dashboard-spotify.js) -->
+    <!-- Spotify: takes the place of the Coffee corner while music plays (dashboard-spotify.js) -->
     <section class="card" id="c-spot" aria-label="Spotify, παίζει τώρα">
       <div class="sp-wrap">
         <div class="sp-art" id="sp-art"></div>
@@ -493,7 +493,7 @@
     </section>
   </main>
 
-  <!-- Οθόνη 2: σύρε αριστερά για να φανεί, δεξιά για να γυρίσεις -->
+  <!-- Screen 2: swipe left to show it, right to go back -->
   <div id="screen2">
     <section class="card" id="c-pharm">
       <h2>Εφημερεύοντα φαρμακεία <span class="sp"></span><small id="ph-upd"></small></h2>
@@ -509,7 +509,7 @@
     </section>
   </div>
 
-  <!-- Οθόνη 3: ημερολόγιο μήνα, από κάτω τα επόμενα (ή της μέρας που πατήθηκε) -->
+  <!-- Screen 3: month calendar, upcoming events below (or those of the tapped day) -->
   <div id="screen3">
     <section class="card" id="c-month">
       <div class="body">
@@ -527,7 +527,7 @@
     </section>
   </div>
 
-  <!-- Οθόνη 4: έξω. Πότισμα, τρέξιμο, αεροπλάνα, σεισμοί (dashboard-outdoor.js) -->
+  <!-- Screen 4: outdoor. Watering, running, planes, earthquakes (dashboard-outdoor.js) -->
   <div id="screen4">
     <section class="card" id="c-garden">
       <h2>Ποτίζω σήμερα; <span class="sp"></span><small id="g-upd"></small></h2>
@@ -550,110 +550,110 @@
 <div id="dim"></div>
 <div id="toast"></div>
 
-<!-- Προσωπικές ρυθμίσεις και κλειδιά (δεν ανεβαίνουν στο GitHub). Αν λείπει, η σελίδα δουλεύει με τις προεπιλογές. -->
+<!-- Personal settings and keys (never committed to GitHub). If missing, the page runs with the defaults. -->
 <script src="dashboard-config.js?v=20261122h"></script>
-<!-- Μυστικά (κλειδί TomTom, link του album iCloud): ξεχωριστό αρχείο, στο .gitignore -->
+<!-- Secrets (TomTom key, iCloud album link): a separate file, in .gitignore -->
 <script src="dashboard-secrets.js?v=20261122h"></script>
 <script>
 /* =====================================================================
-   CONFIG: όλες οι ρυθμίσεις είναι εδώ
+   CONFIG: all settings live here
    ===================================================================== */
 var CONFIG = {
-  NAME: "",                       // για το "Καλημέρα, ..."
+  NAME: "",                       // for the "Good morning, ..." greeting
 
   LOCATION: { name: "Αθήνα", lat: 37.9755, lon: 23.7348 },
 
-  // Πρωινή λειτουργία: ημέρες (1=Δευτέρα ... 5=Παρασκευή, 6=Σάββατο, 0=Κυριακή) και ώρες
+  // Morning mode: days (1=Monday ... 5=Friday, 6=Saturday, 0=Sunday) and hours
   MORNING: { days: [1,2,3,4,5], from: "06:30", to: "09:30" },
 
-  // Πρωινή οθόνη γραφείου: μία σταθερή οθόνη με τη διαδρομή στη θέση των λεωφορείων.
-  // Χωρίς σύρσιμο, χωρίς τελείες σελίδων και χωρίς επιστροφή στην κορνίζα. Έχει προτεραιότητα από το MORNING.
+  // Office morning screen: one fixed screen with the commute in place of the buses.
+  // No swiping, no page dots and no return to the photo frame. Takes priority over MORNING.
   COMMUTE: { days: [1,2,3], from: "07:30", to: "08:10" },
 
-  // Νυχτερινό χαμήλωμα οθόνης (βάλε enabled:false για να μην χαμηλώνει)
+  // Night dimming (set enabled:false to never dim)
   NIGHT: { enabled: true, from: "23:30", to: "06:15" },
 
-  // Ψηφιακή κορνίζα: η προεπιλεγμένη οθόνη όλη μέρα (εκτός νύχτας). Ένα άγγιγμα δείχνει το dashboard.
+  // Digital photo frame: the default screen all day (except at night). One tap shows the dashboard.
   FRAME: {
     enabled: true,
-    photoEverySec: 60,          // αλλαγή φωτογραφίας
+    photoEverySec: 60,          // photo change
     fadeMs: 1200,               // crossfade
-    videos: true,               // τα βίντεο του album παίζουν στην κορνίζα, πάντα χωρίς ήχο (false: μόνο φωτογραφίες)
-    videoMaxSec: 15,            // μέγιστη διάρκεια κάθε βίντεο (0: ολόκληρο)
-    videoStartSec: 20,          // αν δεν ξεκινήσει μέσα σε τόσα δευτερόλεπτα, πάει στην επόμενη φωτογραφία
-    idleBackMin: 3,             // επιστροφή στην κορνίζα χωρίς άγγιγμα
-    // στις ώρες του COMMUTE δείχνει μόνο του το dashboard (πρωινή οθόνη γραφείου)
-    rainProb: 50,               // "Βροχή από ..." όταν η πιθανότητα φτάνει αυτό το %
-    rainLookHours: 12           // πόσες ώρες μπροστά κοιτάει για βροχή
+    videos: true,               // album videos play in the frame, always muted (false: photos only)
+    videoMaxSec: 15,            // maximum length of each video (0: whole video)
+    videoStartSec: 20,          // if it does not start within this many seconds, move on to the next photo
+    idleBackMin: 3,             // return to the frame without a touch
+    // during the COMMUTE hours it shows the dashboard on its own (office morning screen)
+    rainProb: 50,               // "Rain from ..." when the probability reaches this %
+    rainLookHours: 12           // how many hours ahead it looks for rain
   },
 
-  // Φωτογραφίες από κοινόχρηστο album iCloud (το link είναι στο dashboard-secrets.js)
+  // Photos from a shared iCloud album (the link is in dashboard-secrets.js)
   ICLOUD: {
-    checkEveryMin: 30,          // έλεγχος για νέες φωτογραφίες
-    minSide: 1280,              // ελάχιστη μεγάλη πλευρά της έκδοσης που κατεβαίνει
-    fitW: 1280, fitH: 800,      // μικραίνουν στο tablet ώστε να καλύπτουν 1280x800
-    videoMinSide: 960,          // ελάχιστη μεγάλη πλευρά του βίντεο που παίζει (streaming, δεν αποθηκεύεται)
-    quality: 0.86,              // JPEG στην cache
-    retryMin: 5                 // νέα προσπάθεια όταν αποτύχει
+    checkEveryMin: 30,          // check for new photos
+    minSide: 1280,              // minimum long side of the downloaded rendition
+    fitW: 1280, fitH: 800,      // scaled down on the tablet to cover 1280x800
+    videoMinSide: 960,          // minimum long side of the video that plays (streamed, not stored)
+    quality: 0.86,              // JPEG in the cache
+    retryMin: 5                 // retry after a failure
   },
 
-  // Χρόνος διαδρομής με TomTom (το κλειδί είναι στο dashboard-secrets.js). Καμία κλήση εκτός παραθύρου.
-  // Κύρια διαδρομή χωρίς διόδια. Μετά το τέλος του COMMUTE ο χρόνος μένει στη λωρίδα της κορνίζας.
+  // Commute time with TomTom (the key is in dashboard-secrets.js). No calls outside the window.
+  // Main route without tolls. After COMMUTE ends, the time stays on the photo frame strip.
   TOMTOM: {
     days: [1,2,3], from: "07:30", to: "08:20",
     everyMin: 3,
-    avoidTolls: true,           // κύρια διαδρομή: avoid=tollRoads
-    compareTolls: true,         // δεύτερη κλήση με διόδια και μικρή γραμμή σύγκρισης (false = καμία δεύτερη κλήση)
-    tollGainMin: 10,            // η γραμμή τονίζεται όταν τα διόδια κερδίζουν πάνω από τόσα λεπτά
+    avoidTolls: true,           // main route: avoid=tollRoads
+    compareTolls: true,         // second call with tolls and a small comparison line (false = no second call)
+    tollGainMin: 10,            // the line is highlighted when tolls save more than this many minutes
     maxAlternatives: 2,
-    usualRoad: "",              // η συνηθισμένη διαδρομή (κενό = η πιο γρήγορη). Άλλη δείχνεται μόνο αν κερδίζει πάνω από altGainMin
+    usualRoad: "",              // the usual route (empty = the fastest). Another is shown only if it saves more than altGainMin
     altGainMin: 5,
-    delayWarnMin: 5, delayBadMin: 15   // καθυστέρηση: πράσινο έως 5, πορτοκαλί έως 15, μετά κόκκινο
+    delayWarnMin: 5, delayBadMin: 15   // delay: green up to 5, orange up to 15, red after that
   },
 
-  // Θέμα: φωτεινό τη μέρα, σκούρο από τη δύση ως την ανατολή (ώρες από Open-Meteo)
+  // Theme: light during the day, dark from sunset to sunrise (times from Open-Meteo)
   THEME: { auto: true, fallbackDay: ["07:00", "18:00"] },
-  // Εφαρμογή "Οθόνη σπιτιού" (kiosk-app). Στο Fully ή στον υπολογιστή αγνοούνται.
+  // "Home screen" app (kiosk-app). Ignored in Fully or on a computer.
   KIOSK: {
-    returnMin: 10,           // όταν ανοίγεις εφαρμογή από το dashboard, επιστροφή μετά από τόσα λεπτά (0 = ποτέ)
-    brightnessDay: -1,       // φωτεινότητα μέρας: -1 = όπως τη ρύθμισες στο Android, αλλιώς 0.01 έως 1
-    brightnessNight: 0.08,   // στη νυχτερινή οθόνη (ώρες από το NIGHT)
-    brightnessAwake: 0.5,    // τη νύχτα, όταν την ξυπνάς με άγγιγμα
-    batteryHotC: 45,         // ειδοποίηση στο Telegram αν η μπαταρία φτάσει τόσους βαθμούς
-    batteryCoolC: 40,        // και ξανά όταν πέσει κάτω από αυτούς
-    healthEveryMin: 5,       // κάθε πόσο ελέγχεται η θερμοκρασία
-    shotQuality: 80,         // ποιότητα του screenshot (JPEG, 30 έως 95)
-    wifiRestartMin: 5,       // φύλακας Wi-Fi: επανεκκίνηση του Wi-Fi μετά από τόσα λεπτά χωρίς σύνδεση (0 = ποτέ)
-    cameraFacing: "front",   // "front" (προς το δωμάτιο) ή "back"
-    videoSec: 10,            // διάρκεια βίντεο από το Telegram (2 έως 30)
-    reportErrors: true,      // αναφορά σφαλμάτων στο Telegram
-    reportDownMin: 60,       // ειδοποίηση αν μια πηγή (ΟΑΣΑ, καιρός...) δεν απαντά τόσα λεπτά
-    quietAtNight: true       // τη νύχτα οι αναφορές έρχονται χωρίς ήχο ειδοποίησης
+    returnMin: 10,           // when you open an app from the dashboard, return after this many minutes (0 = never)
+    brightnessDay: -1,       // day brightness: -1 = as set in Android, otherwise 0.01 to 1
+    brightnessNight: 0.08,   // on the night screen (hours from NIGHT)
+    brightnessAwake: 0.5,    // at night, when you wake it with a touch
+    batteryHotC: 45,         // Telegram alert if the battery reaches this many degrees
+    batteryCoolC: 40,        // and again when it drops below this
+    healthEveryMin: 5,       // how often the temperature is checked
+    shotQuality: 80,         // screenshot quality (JPEG, 30 to 95)
+    wifiRestartMin: 5,       // Wi-Fi guard: restart Wi-Fi after this many minutes without a connection (0 = never)
+    cameraFacing: "front",   // "front" (facing the room) or "back"
+    videoSec: 10,            // video length from Telegram (2 to 30)
+    reportErrors: true,      // error reports to Telegram
+    reportDownMin: 60,       // alert if a source (OASA, weather...) has not answered for this many minutes
+    quietAtNight: true       // at night reports arrive without a notification sound
   },
-  // Χρονόμετρο (dashboard-timer.js): κουμπί ⏱ πάνω δεξιά. Αντίστροφη μέτρηση και χρονόμετρο με γύρους.
-  // ringSec: πόσα δευτερόλεπτα χτυπάει στο τέλος (σταματά νωρίτερα με ένα άγγιγμα). flash: η οθόνη αναβοσβήνει απαλά.
-  // telegram: true = μήνυμα «⏱ Τέλος» και όταν το ξεκίνησες από την οθόνη (όταν ξεκινά από το Telegram, στέλνει πάντα)
+  // Timer (dashboard-timer.js): ⏱ button at the top right. Countdown and stopwatch with laps.
+  // ringSec: how many seconds it rings at the end (a touch stops it earlier). flash: the screen flashes gently.
+  // telegram: true = "⏱ Τέλος" (Done) message also when started from the screen (when started from Telegram, it always sends)
   TIMER: { presets: [1, 3, 5, 10, 15, 30], ringSec: 30, volume: 0.5, flash: true, telegram: false },
-  // Συνομιλία με το Gemini στο Telegram (dashboard-ai.js). Κλειδί: GEMINI_KEY στο dashboard-secrets.js.
-  // model: κενό = το νεότερο "flash" της Google. memoryMin: πόσα λεπτά θυμάται τη συζήτηση.
-  // telegram: false = στο Telegram μόνο εντολές, χωρίς AI (για να μην ξοδεύονται tokens)
+  // Chat with Gemini in Telegram (dashboard-ai.js). Key: GEMINI_KEY in dashboard-secrets.js.
+  // model: empty = Google's newest "flash". memoryMin: how many minutes it remembers the conversation.
+  // telegram: false = commands only in Telegram, no AI (so no tokens are spent)
   AI: { enabled: true, telegram: false, model: "", memoryMin: 30, historyMax: 12, screenChars: 6000 },
-  // Ενημέρωση από απόσταση (Telegram "update"): από ποιο repo του GitHub. Το repo μπαίνει στο dashboard-config.js.
+  // Remote update (Telegram "update"): which GitHub repo to pull from. The repo is set in dashboard-config.js.
   UPDATE: { repo: (window.LOCAL && LOCAL.UPDATE_REPO) || "", branch: "main", path: "dashboard" },
 
-  // Στάσεις ΟΑΣΑ: ο κωδικός στάσης (StopCode) φαίνεται στην εφαρμογή OASA Telematics
-  // ή στο telematics.oasa.gr. Μπορείς να βάλεις πάνω από μία.
-  // lines: προαιρετικό φίλτρο γραμμών, π.χ. ["304","305"]. Κενό = όλες.
+  // OASA stops: the stop code (StopCode) is shown in the OASA Telematics app
+  // or on telematics.oasa.gr. You can add more than one.
+  // lines: optional line filter, e.g. ["304","305"]. Empty = all.
   OASA_STOPS: [
-    { code: "790038", label: "Προς Αθήνα", lines: [], daily: 2 },   // daily: έως πόσες αφίξεις στην απλή λειτουργία
+    { code: "790038", label: "Προς Αθήνα", lines: [], daily: 2 },   // daily: max arrivals in the regular layout
     { code: "790026", label: "Προς Αρτέμιδα", lines: [], daily: 2 }
   ],
   OASA_API: "https://telematics.oasa.gr/api/",
 
-  // Διαδρομή: διεύθυνση ή συντεταγμένες γραφείου
+  // Commute: office address or coordinates
   WORK: { label: "Γραφείο", address: "", lat: null, lon: null },
 
-  // Ειδήσεις (RSS)
+  // News (RSS)
   NEWS: {
     greek: [
       { name: "ΕΡΤnews", url: "https://www.ertnews.gr/feed/" },
@@ -663,39 +663,39 @@ var CONFIG = {
       { name: "BBC",      url: "https://feeds.bbci.co.uk/news/world/rss.xml" },
       { name: "Guardian", url: "https://www.theguardian.com/world/rss" }
     ],
-    perSection: 12   // με scroll φαίνονται όλοι
+    perSection: 12   // all of them show by scrolling
   },
 
-  // VPN: η σελίδα βλέπει τη δημόσια IP σου. Αν ο πάροχος (ISP) ΔΕΝ ταιριάζει με τον
-  // οικιακό σου, θεωρεί ότι το VPN είναι ενεργό. Γράψε λέξεις που υπάρχουν στο όνομα του ISP σου.
+  // VPN: the page sees your public IP. If the provider (ISP) does NOT match your
+  // home one, it assumes the VPN is on. Enter words that appear in your ISP's name.
   VPN: {
-    homeIspKeywords: [],   // λέξεις από το όνομα του οικιακού σου παρόχου, π.χ. ["Cosmote"]
+    homeIspKeywords: [],   // words from your home provider's name, e.g. ["Cosmote"]
     appPackage: "com.nordvpn.android"          // NordVPN
   },
 
-  // Pi-hole v6: άφησε url κενό μέχρι να στηθεί ο server.
-  // Παράδειγμα: url: "http://192.168.1.50", password: "app password από τις ρυθμίσεις Pi-hole"
+  // Pi-hole v6: leave url empty until the server is set up.
+  // Example: url: "http://192.168.1.50", password: "app password from the Pi-hole settings"
   PIHOLE: { url: "", password: "" },
 
-  // Δημόσιοι CORS proxies για πηγές που δεν επιτρέπουν απευθείας πρόσβαση (ΟΑΣΑ, RSS).
-  // Όταν μπει το Raspberry Pi, εδώ θα μπει ο δικός σου proxy.
+  // Public CORS proxies for sources that do not allow direct access (OASA, RSS).
+  // Once a Raspberry Pi is in place, your own proxy goes here.
   PROXIES: [
     "https://api.allorigins.win/raw?url=",
     "https://api.codetabs.com/v1/proxy?quest="
   ],
 
-  // Συχνότητα ανανέωσης (δευτερόλεπτα)
+  // Refresh intervals (seconds)
   REFRESH: { weather: 900, news: 900, vpn: 300, pihole: 60, bus: 30, reloadPageHours: 6 }
 };
-// Οι προσωπικές τιμές από το dashboard-config.js (αν υπάρχει) αντικαθιστούν τις παραπάνω
+// Personal values from dashboard-config.js (if present) override the ones above
 if(window.LOCAL && LOCAL.CONFIG){ for(var _k in LOCAL.CONFIG) CONFIG[_k] = LOCAL.CONFIG[_k]; }
 
 /* =====================================================================
-   Βοηθητικά
+   Helpers
    ===================================================================== */
 var DEMO = /[?&]demo=1/.test(location.search);
 var $ = function(id){ return document.getElementById(id); };
-var STATUS = {};   // κατάσταση πηγών για την κάρτα Σύστημα
+var STATUS = {};   // source status for the System card
 var BOOT = Date.now();
 var DAYS = ["Κυριακή","Δευτέρα","Τρίτη","Τετάρτη","Πέμπτη","Παρασκευή","Σάββατο"];
 var DAYS_S = ["Κυρ","Δευ","Τρί","Τετ","Πέμ","Παρ","Σάβ"];
@@ -730,7 +730,7 @@ function fetchT(url, opts, ms){
   return fetch(url, opts).then(function(r){ clearTimeout(timer); if(!r.ok) throw new Error("HTTP "+r.status); return r; },
                                function(e){ clearTimeout(timer); throw e; });
 }
-// Δοκιμάζει απευθείας και μετά μέσω των proxies. Θυμάται αν ένας host θέλει proxy.
+// Tries directly and then through the proxies. Remembers whether a host needs a proxy.
 var NEEDS_PROXY = {};
 function fetchText(url){
   var host = url.split("/")[2];
@@ -751,7 +751,7 @@ function fetchText(url){
 function fetchJSON(url){ return fetchText(url).then(function(t){ return JSON.parse(t); }); }
 
 /* =====================================================================
-   Ρολόι, χαιρετισμός, λειτουργίες
+   Clock, greeting, modes
    ===================================================================== */
 var manualMode = null, manualUntil = 0;
 function inCommute(d){
@@ -763,7 +763,7 @@ function autoMode(d){
   return (CONFIG.MORNING.days.indexOf(d.getDay())>=0 && inWindow(CONFIG.MORNING.from, CONFIG.MORNING.to, d)) ? "morning" : "daily";
 }
 function currentMode(){
-  // η πρωινή γραφείου δεν αλλάζει με το κουμπί (το κουμπί κρύβεται). ?mode=commute μόνο για δοκιμή.
+  // the office morning does not change with the button (the button is hidden). ?mode=commute is for testing only.
   if(manualMode==="commute" && Date.now()<manualUntil) return manualMode;
   if(inCommute()){ manualMode=null; return "commute"; }
   if(manualMode && Date.now()<manualUntil) return manualMode;
@@ -778,7 +778,7 @@ function applyMode(){
     var wasMorning = /morning/.test(document.body.className);
     document.body.className=cls;
     if(want==="morning" && !wasMorning){ loadBus(); }
-    if(want==="commute" && window.setScreen) setScreen(0);   // μία οθόνη: πάντα η κύρια
+    if(want==="commute" && window.setScreen) setScreen(0);   // one screen: always the main one
   }
   $("mode-ico").textContent = want==="morning" ? "🌅" : "☀️";
   $("mode-txt").textContent = (want==="morning" ? "Πρωινή" : "Ημερήσια") + (manualMode ? " · χειροκίνητα" : "");
@@ -800,14 +800,14 @@ function tick(){
   applyMode();
   var on = navigator.onLine !== false;
   $("net-dot").className = "dot "+(on?"ok":"bad");
-  // συνδεδεμένο: μόνο πράσινη κουκκίδα. Χωρίς σύνδεση: κόκκινο δαχτυλίδι και κείμενο, για να φαίνεται
+  // online: green dot only. Offline: red ring and text, so it stands out
   $("net-txt").textContent = on ? "" : "Χωρίς σύνδεση";
   $("net-pill").classList.toggle("dot-only", on);
   $("net-pill").setAttribute("aria-label", on ? "Συνδεδεμένο στο ίντερνετ" : "Χωρίς σύνδεση");
 }
 
 /* =====================================================================
-   Καιρός (Open-Meteo, δωρεάν, χωρίς κλειδί)
+   Weather (Open-Meteo, free, no key)
    ===================================================================== */
 var WMO = {
   0:["Αίθριος","☀️","🌙"],1:["Κυρίως αίθριος","🌤️","🌙"],2:["Λίγα σύννεφα","⛅","☁️"],3:["Συννεφιά","☁️","☁️"],
@@ -845,7 +845,7 @@ function renderWeather(j, stale){
   $("w-loc").textContent = CONFIG.LOCATION.name + (stale?" · παλιά δεδομένα":"");
   var c=j.current, wi=wInfo(c.weather_code, c.is_day);
   var now=new Date();
-  // επόμενες 8 ώρες
+  // next 8 hours
   var H=j.hourly, start=0;
   for(var i=0;i<H.time.length;i++){ if(new Date(H.time[i])>now - 3600000){ start=i; break; } }
   var hours="", maxRain=0, maxRainAt="";
@@ -862,7 +862,7 @@ function renderWeather(j, stale){
       '<span class="mm"><b>'+Math.round(D.temperature_2m_max[d])+'°</b> <span class="muted">/ '+Math.round(D.temperature_2m_min[d])+'°</span></span>'+
       '<span class="r">☔ '+(D.precipitation_probability_max[d]||0)+'%</span></div>';
   }
-  // έξυπνη συμβουλή
+  // smart tip
   var tip="", tipCls="w-tip";
   if(maxRain>=50) tip="☔ Πιθανότητα βροχής "+maxRain+"% γύρω στις "+maxRainAt+". Πάρε ομπρέλα.";
   else if(maxRain>=25) tip="🌂 Μικρή πιθανότητα βροχής ("+maxRain+"%) τις επόμενες ώρες.";
@@ -884,7 +884,7 @@ function renderWeather(j, stale){
 }
 
 /* =====================================================================
-   Ειδήσεις (RSS μέσω rss2json, με εφεδρεία τους proxies)
+   News (RSS via rss2json, with the proxies as fallback)
    ===================================================================== */
 function parseRSS(xml, src){
   var doc=new DOMParser().parseFromString(xml,"text/xml"), out=[];
@@ -933,7 +933,7 @@ function renderNews(d, stale){
 function drawNews(){
   if(!newsData) return;
   var morning = /morning/.test(document.body.className);
-  var n = CONFIG.NEWS.perSection;   // η στήλη κυλάει, οπότε ίδιο πλήθος σε όλες τις λειτουργίες
+  var n = CONFIG.NEWS.perSection;   // the column scrolls, so the same count in every mode
   function sec(title, arr, cnt){
     if(!arr || !arr.length) return "";
     return '<div class="n-sec"><h3>'+title+'</h3>'+arr.slice(0,cnt).map(function(x){
@@ -944,7 +944,7 @@ function drawNews(){
 }
 
 /* =====================================================================
-   VPN (σύγκριση ISP της δημόσιας IP)
+   VPN (compares the ISP of the public IP)
    ===================================================================== */
 function loadVPN(){
   if(DEMO) return renderVPN({ip:"185.213.154.**", isp:"M247 Europe", country:"Netherlands", city:"Amsterdam"});
@@ -1030,14 +1030,14 @@ function renderPihole(s, b){
 }
 
 /* =====================================================================
-   ΟΑΣΑ Telematics
+   OASA Telematics
    ===================================================================== */
 var routeNames={}, stopNames={};
 function oasa(act,p1){ return fetchJSON(CONFIG.OASA_API+"?act="+act+"&p1="+encodeURIComponent(p1)); }
 function ensureStopInfo(code){
   if(routeNames[code]) return Promise.resolve();
   return Promise.all([
-    oasa("webRoutesForStop",code).catch(function(){return [];}),   // το getRoutesForStop καταργήθηκε από τον ΟΑΣΑ (11/2026)
+    oasa("webRoutesForStop",code).catch(function(){return [];}),   // getRoutesForStop was retired by OASA (11/2026)
     oasa("getStopNameAndXY",code).catch(function(){return [];})
   ]).then(function(r){
     var m={}; (r[0]||[]).forEach(function(x){ m[x.RouteCode]={line:x.LineID, descr:x.RouteDescr||x.LineDescr||""}; });
@@ -1047,7 +1047,7 @@ function ensureStopInfo(code){
 }
 var busTimer=null;
 function loadBus(){
-  if(!$("c-bus").offsetParent) return;   // μόνο όταν φαίνεται η κάρτα (πρωί: μεγάλη, μέρα: κάτω δεξιά)
+  if(!$("c-bus").offsetParent) return;   // only while the card is visible (morning: large, daytime: bottom right)
   if(DEMO) return renderBus([{label:CONFIG.OASA_STOPS[0].label, name:"", rows:[
     {line:"304",descr:"ΤΕΡΜΑ - ΝΟΜΙΣΜΑΤΟΚΟΠΕΙΟ",min:4},{line:"305",descr:"ΤΕΡΜΑ - ΠΑΙΑΝΙΑ - Μ. ΠΑΛΛΗΝΗ",min:11},
     {line:"316",descr:"ΤΕΡΜΑ - ΜΑΡΚΟΠΟΥΛΟ",min:18},{line:"304",descr:"ΤΕΡΜΑ - ΝΟΜΙΣΜΑΤΟΚΟΠΕΙΟ",min:27}]}]);
@@ -1073,8 +1073,8 @@ function loadBus(){
 }
 function renderBus(res){
   $("b-upd").textContent="ενημ. "+hm(new Date());
-  // Απλή λειτουργία: συνολικά BUS_DAILY_TOTAL θέσεις. Κάθε στάση με τη σειρά παίρνει όσες αφίξεις έχει,
-  // έως το daily της. Π.χ. στάση Α 2 + στάση Β 1, ή αν η Α έχει μόνο 1, τότε 1 + 2.
+  // Regular layout: BUS_DAILY_TOTAL slots in total. Each stop in turn gets as many arrivals as it has,
+  // up to its daily. E.g. stop A 2 + stop B 1, or if A has only 1, then 1 + 2.
   var BUS_DAILY_TOTAL = 3, alloc = [];
   $("b-body").innerHTML = res.map(function(s, i){
     var morning = /morning/.test(document.body.className), cfg = CONFIG.OASA_STOPS[i] || {};
@@ -1090,8 +1090,8 @@ function renderBus(res){
 }
 
 /* =====================================================================
-   Διαδρομή: μόνο ο χρόνος του TomTom (dashboard-traffic.js). Εκτός του παραθύρου
-   του CONFIG.TOMTOM η κάρτα κρύβεται (κλάση tr-off).
+   Commute: TomTom time only (dashboard-traffic.js). Outside the
+   CONFIG.TOMTOM window the card is hidden (class tr-off).
    ===================================================================== */
 function renderRoute(){
   var W=CONFIG.WORK;
@@ -1103,7 +1103,7 @@ function renderRoute(){
 }
 
 /* =====================================================================
-   Σύστημα
+   System
    ===================================================================== */
 var battery=null;
 if(navigator.getBattery){ navigator.getBattery().then(function(b){ battery=b; renderSystem();
@@ -1126,7 +1126,7 @@ function renderSystem(){
 }
 
 /* =====================================================================
-   Demo δεδομένα (για προεπισκόπηση με ?demo=1)
+   Demo data (for a preview with ?demo=1)
    ===================================================================== */
 function demoWeather(){
   var now=new Date(); now.setMinutes(0,0,0);
@@ -1158,7 +1158,7 @@ function demoNews(){
 }
 
 /* =====================================================================
-   Εκκίνηση και χρονοδιακόπτες
+   Startup and timers
    ===================================================================== */
 (function start(){
   if(DEMO){
@@ -1175,11 +1175,11 @@ function demoNews(){
   setInterval(loadPihole, CONFIG.REFRESH.pihole*1000);
   setInterval(loadBus, CONFIG.REFRESH.bus*1000);
   setInterval(renderSystem, 60000);
-  // ξαναζωγραφίζει τις ειδήσεις όταν αλλάζει λειτουργία (λιγότερες στο πρωινό)
+  // redraws the news when the mode changes (fewer in the morning)
   var lastMode=document.body.className;
   setInterval(function(){ if(document.body.className!==lastMode){ lastMode=document.body.className; drawNews(); } }, 2000);
   $("mode-btn").addEventListener("click", function(){ setTimeout(drawNews,50); });
-  // πλήρες reload κάθε λίγες ώρες για να μένει "φρέσκο" στο παλιό tablet
+  // full reload every few hours to keep the old tablet "fresh"
   setTimeout(function(){ location.reload(); }, CONFIG.REFRESH.reloadPageHours*3600000);
   window.addEventListener("online", function(){ tick(); loadWeather(); loadNews(); loadVPN(); });
   window.addEventListener("offline", tick);
@@ -1189,12 +1189,12 @@ function demoNews(){
 
 <script>
 /* =====================================================================
-   Σπίτι (κουμπιά εφαρμογών) και Coffee corner (ξεχωριστό από το CONFIG)
+   Home (app buttons) and Coffee corner (separate from CONFIG)
    ===================================================================== */
-// Κάρτα Σπίτι: false = κρυμμένη (τα κουμπιά θέλουν ακόμα ρύθμιση στο Fully)
+// Home card: false = hidden (the buttons still need setting up in Fully)
 var HOME_ENABLED = false;
 if(!HOME_ENABLED) document.documentElement.className += " no-home";
-// pkg = όνομα πακέτου Android (το βρίσκεις με: adb shell pm list packages -3)
+// pkg = Android package name (find it with: adb shell pm list packages -3)
 var HOME_APPS = [
   { label: "Σκούπα",       icon: "🧹", pkg: "com.xiaomi.smarthome" },
   { label: "LED",          icon: "💡", pkg: "" },
@@ -1202,7 +1202,7 @@ var HOME_APPS = [
   { label: "TV",           icon: "📺", pkg: "" }
 ];
 
-// Pi-hole: όσο δεν έχει στηθεί, η θέση του δίνεται στο Σύστημα (βλ. CSS html.no-pihole)
+// Pi-hole: until it is set up, its slot goes to System (see CSS html.no-pihole)
 if(!CONFIG.PIHOLE.url) document.documentElement.className += " no-pihole";
 
 (function(){
@@ -1214,9 +1214,9 @@ if(!CONFIG.PIHOLE.url) document.documentElement.className += " no-pihole";
     var b = e.target.closest ? e.target.closest("[data-app]") : null; if(!b) return;
     var a = HOME_APPS[+b.getAttribute("data-app")];
     if(!a.pkg){ toast("Δεν έχει οριστεί εφαρμογή για: "+a.label); return; }
-    if(window.kiosk && kiosk.openApp(a.pkg, CONFIG.KIOSK.returnMin)) return;   // δική μας εφαρμογή: με επιστροφή
+    if(window.kiosk && kiosk.openApp(a.pkg, CONFIG.KIOSK.returnMin)) return;   // our own app: with automatic return
     if(window.fully && fully.startApplication){ try{ fully.startApplication(a.pkg); return; }catch(err){} }
-    // χωρίς PLUS δεν υπάρχει το fully.startApplication: ανοίγει την εφαρμογή με intent link
+    // without PLUS there is no fully.startApplication: opens the app with an intent link
     location.href = "intent:#Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;package="+a.pkg+";end";
   });
 })();
@@ -1288,7 +1288,7 @@ function renderCoffee(){
   else            { msg = "Ώρα για χαμομήλι."; sub = "Ο καφές περιμένει μέχρι το πρωί."; }
   $("cf-msg").textContent = msg;
   $("cf-sub").textContent = sub;
-  // ίδια λέξη όλη τη μέρα, αλλάζει τα μεσάνυχτα
+  // same word all day, changes at midnight
   var start = new Date(d.getFullYear(), 0, 1), day = Math.floor((d - start) / 86400000);
   var w = WORDS[day % WORDS.length];
   $("cf-word").textContent = w[0];
@@ -1300,8 +1300,8 @@ setInterval(renderCoffee, 60000);
 
 <script>
 /* =====================================================================
-   Telegram: πάτημα σε είδηση = τη στέλνει στο κινητό (ξεχωριστό από το CONFIG)
-   Το token του bot (στο dashboard-config.js) επιτρέπει ΜΟΝΟ αποστολή ως αυτό το bot.
+   Telegram: tap on a headline = sends it to your phone (separate from CONFIG)
+   The bot token (in dashboard-config.js) ONLY allows sending as this bot.
    ===================================================================== */
 var TELEGRAM = (window.LOCAL && LOCAL.TELEGRAM) || { botToken: "", chatId: "" };
 (function(){
@@ -1325,7 +1325,7 @@ var TELEGRAM = (window.LOCAL && LOCAL.TELEGRAM) || { botToken: "", chatId: "" };
 </script>
 <div id="pager"><i class="on"></i><i></i><i></i><i></i></div>
 <div id="nightv"><div id="nv-inner"><div id="nv-clock">--:--</div><div id="nv-date"></div><div id="nv-wx"></div><div id="nv-ph"></div><div id="nv-tm"></div></div></div>
-<!-- ?v=...: το WebView κρατάει τα .js στην cache. Όταν αλλάζεις ένα αρχείο, άλλαξε το v σε όλες τις γραμμές (π.χ. τη σημερινή ημερομηνία). -->
+<!-- ?v=...: the WebView caches the .js files. When you change a file, change v on every line (e.g. to today's date). -->
 <script src="dashboard-extras.js?v=20261122h"></script>
 <script src="dashboard-calendar.js?v=20261122h"></script>
 <script src="dashboard-spotify.js?v=20261122h"></script>

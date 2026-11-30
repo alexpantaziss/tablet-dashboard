@@ -1,5 +1,5 @@
-// Μία φορά: σύνδεση στο Spotify από τον υπολογιστή, για να βγει refresh token για το tablet.
-// Χρήση (από τον φάκελο του project): CLIENT_ID=... CLIENT_SECRET=... node tools/spotify-auth.mjs dashboard/dashboard-config.js
+// One-off: sign in to Spotify from your computer to get a refresh token for the tablet.
+// Usage (from the project folder): CLIENT_ID=... CLIENT_SECRET=... node tools/spotify-auth.mjs dashboard/dashboard-config.js
 import http from "node:http";
 import fs from "node:fs";
 import crypto from "node:crypto";

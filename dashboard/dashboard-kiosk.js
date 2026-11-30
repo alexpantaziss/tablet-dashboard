@@ -1,25 +1,25 @@
 /* =====================================================================
-   Γέφυρα με την εφαρμογή "Οθόνη σπιτιού" (kiosk-app): window.kiosk
-   - Telegram "screenshot": φωτογραφία της οθόνης
-   - Telegram "υγεία" και γραμμή στο "status": μπαταρία, μνήμη, Wi-Fi
-   - Ειδοποίηση αν ζεσταθεί η μπαταρία
-   - Φωτεινότητα μέρας και νύχτας
-   (Το άνοιγμα εφαρμογών με επιστροφή είναι στα κουμπιά του dashboard.html.)
-   Στο Fully ή στον υπολογιστή δεν υπάρχει window.kiosk και το αρχείο δεν κάνει τίποτα.
+   Bridge to the "Home screen" app (kiosk-app): window.kiosk
+   - Telegram "screenshot": a picture of the screen
+   - Telegram "υγεία" (health) and a line in "status": battery, memory, Wi-Fi
+   - Alert if the battery gets hot
+   - Day and night brightness
+   (Opening apps with automatic return is handled by the buttons in dashboard.html.)
+   In Fully Kiosk or on a computer there is no window.kiosk and this file does nothing.
    ===================================================================== */
 (function(){
 var K = window.kiosk;
 if(!K || typeof CONFIG === "undefined" || !CONFIG.KIOSK) return;
 var C = CONFIG.KIOSK;
 var root = document.documentElement;
-// Παλιότερη έκδοση της εφαρμογής μπορεί να μην έχει όλες τις μεθόδους: has("όνομα") πριν τις καλέσουμε.
+// An older version of the app may not have every method: has("name") before calling one.
 function has(name){ return typeof K[name] === "function"; }
 var HAS_TG = typeof TELEGRAM !== "undefined" && TELEGRAM.botToken && TELEGRAM.chatId;
 
 function tgUrl(method){ return "https://api.telegram.org/bot" + TELEGRAM.botToken + "/" + method; }
-// Τη νύχτα (νυχτερινή οθόνη) τα μηνύματα έρχονται χωρίς ήχο ειδοποίησης στο κινητό.
+// At night (night screen) messages arrive without a notification sound on the phone.
 function quiet(){ return C.quietAtNight && document.body.className.indexOf("night") >= 0; }
-// Επιστρέφει true αν στάλθηκε (για να σβήνονται τα συμβάντα μόνο τότε).
+// Returns true if it was sent (so events are cleared only then).
 function tgText(text){
   if(!HAS_TG) return Promise.resolve(false);
   return fetch(tgUrl("sendMessage") + "?chat_id=" + encodeURIComponent(TELEGRAM.chatId) + "&text=" + encodeURIComponent(text) +
@@ -29,8 +29,8 @@ function tgText(text){
 function readHealth(){ try{ return JSON.parse(K.health()); }catch(e){ return {}; } }
 function hhmm(){ var d = new Date(); return ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2); }
 
-/* ---- 1. Φωτεινότητα ----------------------------------------------- */
-// Ελέγχει κάθε 5": νυχτερινή οθόνη (body.night), ξυπνημένη με άγγιγμα (html.awake), ή μέρα.
+/* ---- 1. Brightness ----------------------------------------------- */
+// Checks every 5 s: night screen (body.night), woken by a touch (html.awake), or day.
 var lastLevel = null;
 function brightness(){
   var night = document.body.className.indexOf("night") >= 0;
@@ -41,7 +41,7 @@ function brightness(){
 brightness();
 setInterval(brightness, 5000);
 
-/* ---- 2. Υγεία του tablet ------------------------------------------ */
+/* ---- 2. Tablet health ------------------------------------------- */
 function wifiWord(bars){ return ["πολύ κακό", "κακό", "μέτριο", "καλό", "εξαιρετικό"][Math.max(0, Math.min(4, bars))]; }
 
 function healthText(full){
@@ -64,12 +64,12 @@ function healthText(full){
   return lines.join("\n");
 }
 
-// Γραμμές στο Telegram "status" (το dashboard-extras.js τις προσθέτει στο τέλος)
+// Lines in Telegram "status" (dashboard-extras.js appends them at the end)
 (window.statusLines = window.statusLines || []).push(function(){ return healthText(false); });
 
-/* ---- 3. Ειδοποίηση αν ζεσταθεί η μπαταρία ------------------------- */
-// Μία ειδοποίηση όταν ξεπεράσει το batteryHotC και μία όταν πέσει κάτω από το batteryCoolC.
-// Η κατάσταση κρατιέται στο localStorage, ώστε ένα reload να μην ξαναστέλνει την ίδια ειδοποίηση.
+/* ---- 3. Hot battery alert ---------------------------------------- */
+// One alert when it goes above batteryHotC and one when it drops below batteryCoolC.
+// The state is kept in localStorage, so a reload does not resend the same alert.
 function checkHeat(){
   var b = readHealth().battery; if(!b || b.tempC == null) return;
   var hot = localStorage.getItem("hcc_kiosk_hot") === "1";
@@ -86,7 +86,7 @@ function checkHeat(){
 checkHeat();
 setInterval(checkHeat, C.healthEveryMin * 60000);
 
-/* ---- 4. Telegram: screenshot και υγεία ---------------------------- */
+/* ---- 4. Telegram: screenshot and health --------------------------- */
 function sendShot(){
   var data = K.screenshot(C.shotQuality);
   if(!data) return Promise.resolve("📸 Δεν έγινε: αυτή τη στιγμή η οθόνη δεν δείχνει το dashboard (ανοιχτή άλλη εφαρμογή).");
@@ -101,8 +101,8 @@ function sendShot(){
   }).catch(function(e){ return "📸 Η αποστολή απέτυχε: " + e.message; });
 }
 
-/* ---- 5. Φωτογραφία και βίντεο δωματίου ---------------------------- */
-// Η εφαρμογή τραβάει (με κόκκινη ένδειξη "● Κάμερα" στην οθόνη), η σελίδα το στέλνει, και μετά σβήνεται.
+/* ---- 5. Room photo and video -------------------------------------- */
+// The app captures it (with a red "● Camera" indicator on screen), the page sends it, and then it is deleted.
 function sendCapture(kind){
   var video = kind === "video";
   if(video) tgText("🎥 Γράφω βίντεο " + C.videoSec + " δευτερολέπτων...");
@@ -128,9 +128,9 @@ function sendCapture(kind){
   });
 }
 
-/* ---- 6. Ενημέρωση από απόσταση ------------------------------------ */
-// Η εφαρμογή συγκρίνει τα αρχεία με το GitHub και κατεβάζει όσα άλλαξαν (ποτέ config/secrets).
-// Μετά ξαναφορτώνει. Αν η νέα σελίδα δεν πει "φόρτωσα" (pageOk) σε 2,5 λεπτά, επιστρέφει μόνη της στην παλιά.
+/* ---- 6. Remote update -------------------------------------------- */
+// The app compares the files with GitHub and downloads the ones that changed (never config/secrets).
+// Then it reloads. If the new page does not report "loaded" (pageOk) within 2.5 minutes, it rolls back to the old one on its own.
 var U = CONFIG.UPDATE || {};
 function runUpdate(){
   if(!U.repo) return Promise.resolve("⬇️ Δεν έχει οριστεί UPDATE_REPO στο dashboard-config.js");
@@ -148,7 +148,7 @@ function runUpdate(){
     if(err) done("⚠️ Η ενημέρωση δεν ξεκίνησε: " + err);
   });
 }
-// Αναβάθμιση της ίδιας της εφαρμογής από τα Releases του GitHub (χρειάζεται πάτημα «Εγκατάσταση» στο tablet)
+// Upgrade of the app itself from GitHub Releases (needs a tap on "Install" on the tablet)
 function runAppUpdate(){
   if(!U.repo) return Promise.resolve("⬆️ Δεν έχει οριστεί UPDATE_REPO στο dashboard-config.js");
   return new Promise(function(done){
@@ -169,10 +169,10 @@ function runRollback(){
                      : "↩️ Δεν υπάρχει προηγούμενη έκδοση για επαναφορά.";
 }
 
-/* ---- 7. Αναφορά σφαλμάτων ----------------------------------------- */
-// Κάθε λεπτό: συμβάντα της εφαρμογής (κρασαρίσματα, Wi-Fi, επανεκκίνηση, ενημερώσεις) και σφάλματα
-// JavaScript της σελίδας, σε ΕΝΑ μήνυμα. Τα συμβάντα σβήνονται μόνο αφού σταλούν.
-// Το ίδιο σφάλμα JavaScript αναφέρεται το πολύ μία φορά στις 6 ώρες.
+/* ---- 7. Error reports -------------------------------------------- */
+// Every minute: app events (crashes, Wi-Fi, restarts, updates) and the page's JavaScript
+// errors, in ONE message. Events are cleared only after they are sent.
+// The same JavaScript error is reported at most once every 6 hours.
 function fmtTime(t){ var d = new Date(t); return ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2); }
 var errSeen = {}; try{ errSeen = JSON.parse(localStorage.getItem("hcc_kiosk_errs") || "{}"); }catch(e){}
 function freshErrors(){
@@ -203,13 +203,13 @@ function pumpReports(){
 setTimeout(pumpReports, 20000);
 setInterval(pumpReports, 60000);
 
-// Πηγές που δεν απαντούν για ώρα (κάρτα Σύστημα): μία ειδοποίηση όταν "πέσουν" και μία όταν επανέλθουν.
+// Sources that have not answered for a while (System card): one alert when they "go down" and one when they recover.
 var downSince = {}, downReported = {};
 function checkSources(){
   if(!C.reportErrors || typeof STATUS === "undefined") return;
   var now = Date.now();
   Object.keys(STATUS).forEach(function(k){
-    if(k === "Θερμοκρασία μπαταρίας") return;    // έχει δική της ειδοποίηση
+    if(k === "Θερμοκρασία μπαταρίας") return;    // has its own alert
     var s = STATUS[k];
     if(!s.ok){
       if(!downSince[k]) downSince[k] = now;
@@ -226,9 +226,9 @@ function checkSources(){
 }
 setInterval(checkSources, 5 * 60000);
 
-/* ---- 8. Εκκίνηση ---------------------------------------------------- */
+/* ---- 8. Startup ---------------------------------------------------- */
 if(has("setWifiGuard")) K.setWifiGuard(C.wifiRestartMin);
-// "Φόρτωσα κανονικά": μετά από ενημέρωση, χωρίς αυτό η εφαρμογή επιστρέφει στην προηγούμενη έκδοση.
+// "Loaded fine": after an update, without this the app rolls back to the previous version.
 if(has("pageOk")) setTimeout(function(){ K.pageOk(); }, 10000);
 
 var prevCmd = window.tgCommand;

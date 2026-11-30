@@ -1,21 +1,21 @@
 /* dashboard-extras.js
-   Προσθήκες πάνω στο dashboard.html, χωρίς αλλαγή στη βασική λογική του:
-   1. Ποιότητα αέρα, UV, γύρη (Open-Meteo, δωρεάν, χωρίς κλειδί)
-   2. Εφημερεύοντα φαρμακεία (Φαρμακευτικός Σύλλογος Αττικής, fsa-efimeries.gr)
-   3. Οθόνη 2 με σύρσιμο (φαρμακεία + αέρας)
-   4. Νυχτερινή οθόνη (μόνο ρολόι, αγγίζεις για το κανονικό dashboard)
-   Χρησιμοποιεί τα $, esc, pad, hm, store, load, fetchT, toast, CONFIG, DEMO του dashboard.html. */
+   Additions on top of dashboard.html, without changing its core logic:
+   1. Air quality, UV, pollen (Open-Meteo, free, no key)
+   2. Pharmacies on duty
+   3. Swipeable screen 2 (pharmacies + air)
+   4. Night screen (clock only, tap for the regular dashboard)
+   Uses $, esc, pad, hm, store, load, fetchT, toast, CONFIG, DEMO from dashboard.html. */
 (function(){
 var EXTRA = {
   airEveryMin: 30,
   pharmEveryMin: 30,
-  pharmShow: 5,             // πόσα φαρμακεία στην οθόνη 2
-  screen2BackAfterMin: 3,   // επιστροφή στην κύρια οθόνη χωρίς άγγιγμα
-  nightAwakeMin: 2          // πόσο μένει το dashboard μετά από άγγιγμα τη νύχτα
+  pharmShow: 5,             // how many pharmacies on screen 2
+  screen2BackAfterMin: 3,   // back to the main screen without a touch
+  nightAwakeMin: 2          // how long the dashboard stays up after a touch at night
 };
 var L = CONFIG.LOCATION;
 
-/* ---------- 1. Ποιότητα αέρα / UV / γύρη ---------- */
+/* ---------- 1. Air quality / UV / pollen ---------- */
 var POLLEN = { alder_pollen:"Σκλήθρα", birch_pollen:"Σημύδα", grass_pollen:"Αγρωστώδη",
                olive_pollen:"Ελιά", ragweed_pollen:"Αμβροσία", mugwort_pollen:"Αρτεμισία" };
 function aqiLevel(v){
@@ -34,7 +34,7 @@ function uvLevel(v){
   if(v<11) return ["πολύ υψηλός","bad"];
   return ["ακραίος","bad"];
 }
-function pollenLevel(v){ // κόκκοι/m³, χονδρικά όρια
+function pollenLevel(v){ // grains/m³, rough thresholds
   if(v<1) return ["Καμία","ok"];
   if(v<20) return ["Λίγη","ok"];
   if(v<100) return ["Μέτρια","warn"];
@@ -74,7 +74,7 @@ function airChips(){
     '<div class="w-stat"><b class="lv"><i class="dot '+pl[1]+'"></i>'+pl[0]+'</b><span>Γύρη</span></div>'+
   '</div>';
 }
-// Η κάρτα Καιρός ξαναγράφεται σε κάθε ανανέωση, οπότε η σειρά του αέρα μπαίνει μετά από κάθε renderWeather
+// The Weather card is redrawn on every refresh, so the air row is added after every renderWeather
 var baseRenderWeather = window.renderWeather;
 window.renderWeather = function(j, stale){ baseRenderWeather(j, stale); insertAirRow(); };
 function insertAirRow(){
@@ -83,7 +83,7 @@ function insertAirRow(){
   st.insertAdjacentHTML("afterend", airChips());
   fitWeather();
 }
-// Αν δεν χωράει, κρύβονται οι τελευταίες μέρες της πρόγνωσης (μένουν τουλάχιστον 3)
+// If it does not fit, the last forecast days are hidden (at least 3 remain)
 function fitWeather(){
   var body=$("w-body"), days=body.querySelectorAll(".w-d"), n=days.length;
   for(var i=0;i<n;i++) days[i].style.display="";
@@ -111,11 +111,11 @@ function drawAir(stale){
     '</div>';
 }
 
-// Ειδήσεις: αυτόματη κύλιση, ήρεμη και αναγνώσιμη (HIG motion.md, accessibility.md):
-// - ο τίτλος μένει ακίνητος NEWS_READ_MS για ανάγνωση, κινείται μόνο η μετάβαση (NEWS_MOVE_MS, ease-in-out)
-// - στο τέλος η στήλη σβήνει απαλά και ξαναφαίνεται από την αρχή, αντί για γρήγορο γύρισμα προς τα πάνω
-// - άγγιγμα = σταματάει αμέσως, ξαναξεκινάει μετά από NEWS_PAUSE_MS χωρίς άγγιγμα
-// - με "μείωση κίνησης" στο σύστημα η αυτόματη κύλιση είναι κλειστή
+// News: auto-scroll, calm and readable (HIG motion, accessibility):
+// - the headline stays still for NEWS_READ_MS for reading, only the transition moves (NEWS_MOVE_MS, ease-in-out)
+// - at the end the column fades out and back in from the top, instead of a fast scroll back up
+// - touch = stops immediately, restarts after NEWS_PAUSE_MS without a touch
+// - with "Reduce motion" enabled in the system, auto-scroll is off
 var NEWS_READ_MS = 8000, NEWS_MOVE_MS = 1100, NEWS_PAUSE_MS = 60000, newsPausedUntil = 0, newsAnim = 0;
 var reduceMotion = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
 function ease(t){ return t<.5 ? 4*t*t*t : 1-Math.pow(-2*t+2,3)/2; }   // ease-in-out cubic
@@ -151,7 +151,7 @@ if(!reduceMotion) setInterval(function(){
   newsRestart(b);
 }, NEWS_READ_MS + NEWS_MOVE_MS);
 
-/* ---------- 2. Εφημερεύοντα φαρμακεία ---------- */
+/* ---------- 2. Pharmacies on duty ---------- */
 var PHARM = [];
 function niceHours(s){
   return String(s||"").replace(/(\d{1,2})\s*ΠΡΩΙ/g, function(m,n){ return pad(+n)+":00"; })
@@ -159,8 +159,8 @@ function niceHours(s){
     .replace(/(\d{1,2})\s*ΜΕΣΗΜΕΡΙ/g, function(m,n){ return pad(+n)+":00"; })
     .replace(/\s*ΕΠΟΜΕΝΗΣ/g," (επόμενης)").replace(/\s*-\s*/g," - ");
 }
-// Πηγή: vrisko.gr (η σελίδα της περιοχής σου ορίζεται στο dashboard-config.js, LOCAL.PHARM_URL). Το fsa-efimeries.gr του συλλόγου έχει πιστοποιητικό
-// (Sectigo Root R46) που το Android 8 δεν αναγνωρίζει, οπότε από το tablet δεν ανοίγει.
+// Source: vrisko.gr (the page for your area is set in dashboard-config.js, LOCAL.PHARM_URL). The association's fsa-efimeries.gr uses a certificate
+// (Sectigo Root R46) that Android 8 does not recognise, so it cannot be opened from the tablet.
 var PHARM_URL = (window.LOCAL && LOCAL.PHARM_URL) || "";
 function distKm(lat, lon){
   var R=6371, dLat=(lat-L.lat)*Math.PI/180, dLon=(lon-L.lon)*Math.PI/180;
@@ -184,7 +184,7 @@ function parsePharm(html){
     out.push({ name:name, hours:hours.replace(/\s*-\s*/g," - "), addr:addr, area:area, tel: telA ? telA.getAttribute("data-tel") : "",
       open: tags.indexOf("Ανοιχτό")>=0, duty:duty, km:km, dist: km==null ? "" : distFmt(km) });
   });
-  // πρώτα τα εφημερεύοντα (το ανοιχτό τώρα πρώτο), μετά όσα έχουν διευρυμένο ωράριο, κατά απόσταση
+  // on-duty first (the one open right now first), then those with extended hours, by distance
   out.sort(function(a,b){ var sa=(a.duty?0:2)+(a.open?0:1), sb=(b.duty?0:2)+(b.open?0:1); return sa-sb || (a.km||99)-(b.km||99); });
   return out;
 }
@@ -215,15 +215,15 @@ function drawPharm(stale){
       '<div class="ph-hours">'+(p.open?'<b>Ανοιχτό τώρα</b> · ':'')+(p.duty?'Εφημερία ':'Διευρυμένο ωράριο ')+esc(niceHours(p.hours))+'</div>'+
     '</div>';
   }).join("") || '<div class="muted">Δεν βρέθηκε ανοιχτό φαρμακείο. Τηλ. 1434.</div>';
-  // κράτα όσα χωράνε ολόκληρα
+  // keep only the ones that fit completely
   var body=$("ph-body"), items=body.querySelectorAll(".ph-item"), n=items.length;
   while(body.scrollHeight>body.clientHeight+1 && n>1){ n--; items[n].style.display="none"; }
   drawNight();
 }
 
-/* ---------- 3. Οθόνες με σύρσιμο: 0 κύρια, 1 φαρμακεία + αέρας, 2 ημερολόγιο μήνα, 3 έξω (dashboard-outdoor.js) ---------- */
+/* ---------- 3. Swipeable screens: 0 main, 1 pharmacies + air, 2 month calendar, 3 outdoor (dashboard-outdoor.js) ---------- */
 var root=document.documentElement, backTimer=null, SCREENS=4, curScreen=0;
-function locked(){ return /\bcommute\b/.test(document.body.className); }   // πρωινή γραφείου: μόνο η κύρια οθόνη
+function locked(){ return /\bcommute\b/.test(document.body.className); }   // office morning: main screen only
 function setScreen(n){
   n = Math.max(0, Math.min(SCREENS-1, +n||0));
   if(locked()) n = 0;
@@ -235,7 +235,7 @@ function setScreen(n){
   if(typeof window.onScreenShown==="function") window.onScreenShown(n);
   if(n) backTimer=setTimeout(function(){ setScreen(0); }, EXTRA.screen2BackAfterMin*60000);
 }
-// κάθε άγγιγμα σε δευτερεύουσα οθόνη μεταθέτει την αυτόματη επιστροφή
+// every touch on a secondary screen postpones the automatic return
 document.addEventListener("touchstart", function(){ if(curScreen){ clearTimeout(backTimer); backTimer=setTimeout(function(){ setScreen(0); }, EXTRA.screen2BackAfterMin*60000); } }, {passive:true});
 function fitAll(){ if(PHARM.length) drawPharm(); }
 var sx=0, sy=0, st=0;
@@ -244,7 +244,7 @@ document.addEventListener("touchend", function(e){
   var t=e.changedTouches[0], dx=t.clientX-sx, dy=t.clientY-sy;
   if(Date.now()-st>800 || Math.abs(dx)<90 || Math.abs(dy)>Math.abs(dx)*0.6) return;
   if(locked()) return;
-  if(/\bmap-open\b/.test(root.className)) return;   // στον χάρτη λεωφορείων το σύρσιμο μετακινεί τον χάρτη
+  if(/\bmap-open\b/.test(root.className)) return;   // on the bus map, swiping pans the map
   if(body.className.indexOf("night")>=0 && !/\bawake\b/.test(root.className)) return;
   setScreen(curScreen + (dx<0 ? 1 : -1));
 }, {passive:true});
@@ -255,7 +255,7 @@ $("pager").addEventListener("click", function(e){
   setScreen(i>=0 && i!==curScreen ? i : (curScreen+1)%SCREENS);
 });
 
-/* ---------- 4. Νυχτερινή οθόνη ---------- */
+/* ---------- 4. Night screen ---------- */
 var awakeTimer=null;
 $("nightv").addEventListener("click", function(){
   if(!/\bawake\b/.test(root.className)) root.className+=" awake";
@@ -277,29 +277,29 @@ function drawNight(){
   var p=PHARM.filter(function(x){ return x.open && x.duty; })[0];
   if(!p) p=PHARM.filter(function(x){ return x.duty && /επόμενης/.test(x.hours); })[0];
   $("nv-ph").textContent = p ? "💊 Εφημερεύει: "+p.name+", "+p.addr+(p.dist?" ("+p.dist+")":"")+" · "+telFmt(p.tel)+" · "+niceHours(p.hours) : "";
-  // μικρή μετακίνηση κάθε λεπτό, για να μην «καίγεται» η οθόνη
+  // small shift every minute, to avoid screen burn-in
   $("nv-inner").style.transform="translate("+(Math.round(Math.random()*40)-20)+"px,"+(Math.round(Math.random()*30)-15)+"px)";
 }
 
-/* ---------- 5. Εντολές από το Telegram ----------
-   Μόνο από το δικό σου chat (TELEGRAM.chatId). Κάθε 20 δευτ. το tablet ρωτάει το bot για νέα μηνύματα.
-   refresh / ανανέωση : ξαναφορτώνει όλο το dashboard
-   status / κατάσταση : απαντά με μπαταρία, ώρα λειτουργίας, θερμοκρασία
-   Δουλεύει μόνο όσο είναι ανοιχτό το dashboard στο tablet. */
+/* ---------- 5. Telegram commands ----------
+   Only from your own chat (TELEGRAM.chatId). Every 20 s the tablet asks the bot for new messages.
+   refresh / ανανέωση : reloads the whole dashboard
+   status / κατάσταση : replies with battery, uptime, temperature
+   Works only while the dashboard is open on the tablet. */
 var TG_CMD_EVERY = 20000;
 function tgApi(method, params){
   var q=Object.keys(params||{}).map(function(k){ return k+"="+encodeURIComponent(params[k]); }).join("&");
   return fetchT("https://api.telegram.org/bot"+TELEGRAM.botToken+"/"+method+(q?"?"+q:""), {}, 15000).then(function(r){ return r.json(); });
 }
-// Κουμπιά κάτω από το chat (μένουν μόνιμα). Το κείμενο κάθε κουμπιού είναι η εντολή, με ένα emoji μπροστά.
-// Η επαναφορά και η αναβάθμιση δεν είναι εδώ, για να μην πατηθούν κατά λάθος: είναι στο μενού "/".
+// Buttons below the chat (persistent). Each button's text is the command, with an emoji in front.
+// Rollback and upgrade are not here, so they are not tapped by accident: they are in the "/" menu.
 var TG_KEYS = { keyboard: [
   ["📸 Οθόνη", "📷 Κάμερα", "🎥 Βίντεο"],
   ["✅ Κατάσταση", "❤️ Υγεία", "🔄 Ανανέωση"],
   ["🌱 Πότισμα", "🏃 Τρέξιμο", "🌍 Σεισμοί"],
   ["✈️ Αεροπλάνα", "⬇️ Ενημέρωση", "❓ Βοήθεια"]
 ], resize_keyboard: true, is_persistent: true };
-// Το μενού "/" του Telegram δέχεται μόνο λατινικά ονόματα: κάθε όνομα είναι ήδη εντολή που καταλαβαίνει το dashboard.
+// Telegram's "/" menu only accepts Latin names: each name is already a command the dashboard understands.
 var TG_MENU = [
   ["screenshot", "📸 Φωτογραφία της οθόνης"], ["camera", "📷 Φωτογραφία δωματίου"], ["video", "🎥 Βίντεο δωματίου, 10 δευτ."],
   ["status", "✅ Κατάσταση dashboard"], ["health", "❤️ Μπαταρία, μνήμη, Wi-Fi του tablet"], ["refresh", "🔄 Ξαναφόρτωμα του dashboard"],
@@ -314,7 +314,7 @@ var TG_HELP = "Πάτα ένα κουμπί από κάτω ή γράψε την
   "⬇️ ενημέρωση (dashboard) · ↩️ επαναφορά · ⬆️ αναβάθμιση (εφαρμογή)\nΌλες υπάρχουν και στο μενού / δίπλα στο πεδίο κειμένου." +
   (window.SECRETS && SECRETS.GEMINI_KEY && window.CONFIG && CONFIG.AI && CONFIG.AI.telegram ?"\n🤖 Ό,τι άλλο γράψεις, απαντά το Gemini. «ξέχνα» = νέα συζήτηση." : "");
 function tgReply(text){ return tgApi("sendMessage", { chat_id:TELEGRAM.chatId, text:text, reply_markup:JSON.stringify(TG_KEYS) }).catch(function(){}); }
-// Το μενού "/" ορίζεται μία φορά (και ξανά μόνο αν αλλάξει η λίστα)
+// The "/" menu is set once (and again only if the list changes)
 function tgSetMenu(){
   var ver = "m" + TG_MENU.length + "-2";
   try{ if(localStorage.getItem("hcc_tg_menu") === ver) return; }catch(e){}
@@ -331,19 +331,19 @@ function pollTelegram(){
     j.result.forEach(function(u){
       tgOffset = u.update_id+1;
       var m=u.message; if(!m || String(m.chat.id)!==String(TELEGRAM.chatId) || !m.text) return;
-      if(Date.now()/1000 - m.date > 600) return;   // αγνόησε παλιά μηνύματα (π.χ. μετά από reboot)
+      if(Date.now()/1000 - m.date > 600) return;   // ignore old messages (e.g. after a reboot)
       // "📸 Οθόνη" -> "οθόνη", "/screenshot@bot" -> "screenshot"
       raws.push(m.text.trim());
       cmds.push(m.text.trim().replace(/^[^A-Za-z0-9Ͱ-Ͽἀ-῿\/]+/, "").replace(/^\//, "").replace(/@\S+$/, "").trim().toLowerCase());
     });
     if(!cmds.length) return;
-    // επιβεβαίωση στο Telegram ότι διαβάστηκαν, ώστε να μην ξανατρέξουν μετά το reload
+    // confirm to Telegram that they were read, so they do not run again after a reload
     return tgApi("getUpdates", { offset:tgOffset, timeout:0 }).then(function(){
       return tgHandle(cmds[cmds.length-1], raws[raws.length-1]);
     });
   }).catch(function(){}).then(function(){ tgBusy=false; });
 }
-// Εκτελεί μία εντολή. c: η εντολή καθαρή (π.χ. "οθόνη"), raw: το μήνυμα όπως γράφτηκε (για το AI).
+// Runs one command. c: the cleaned-up command (e.g. "οθόνη"), raw: the message as typed (for the AI).
 function tgHandle(c, raw){
       if(/^(refresh|reload|ανανέωση|ανανεωση)$/.test(c)){
         return tgReply("🔄 Ανανεώνεται το dashboard...").then(function(){ location.reload(); });
@@ -355,35 +355,35 @@ function tgHandle(c, raw){
         var bat = navigator.getBattery ? navigator.getBattery() : Promise.resolve(null);
         return bat.then(function(b){
           if(b) msg+="\n🔋 Μπαταρία: "+Math.round(b.level*100)+"%"+(b.charging?" (φορτίζει)":"");
-          // γραμμές από άλλα αρχεία (π.χ. φωτογραφίες iCloud): window.statusLines = [function(){ return "κείμενο" }]
+          // lines from other files (e.g. iCloud photos): window.statusLines = [function(){ return "text" }]
           (window.statusLines||[]).forEach(function(f){ try{ var t=f(); if(t) msg+="\n"+t; }catch(e){} });
           return tgReply(msg);
         });
       }
-      // εντολές από άλλα αρχεία (π.χ. dashboard-outdoor.js): window.tgCommand(c) επιστρέφει κείμενο ή Promise
+      // commands from other files (e.g. dashboard-outdoor.js): window.tgCommand(c) returns text or a Promise
       var ext = typeof window.tgCommand==="function" ? window.tgCommand(c) : null;
       if(ext) return Promise.resolve(ext).then(function(t){ return t ? tgReply(t) : null; });
       if(/^(βοήθεια|βοηθεια|help|start|εντολές|εντολες)$/.test(c)) return tgReply(TG_HELP);
-      // ό,τι δεν είναι εντολή πάει στο AI (dashboard-ai.js), αν έχει οριστεί κλειδί
-      if(window.aiChat && raw && CONFIG.AI && CONFIG.AI.telegram){   // κλειστό: το AI είναι μόνο τοπικά στο tablet
+      // anything that is not a command goes to the AI (dashboard-ai.js), if a key is set
+      if(window.aiChat && raw && CONFIG.AI && CONFIG.AI.telegram){   // off: the AI is local to the tablet only
         tgApi("sendChatAction", { chat_id:TELEGRAM.chatId, action:"typing" }).catch(function(){});
         return window.aiChat(raw).then(function(t){ return t ? tgReply(t) : null; });
       }
       return tgReply("Δεν την ξέρω αυτή. " + TG_HELP);
 }
-// Για το AI: τρέχει μια εντολή σαν να την έγραψες εσύ
+// For the AI: runs a command as if you had typed it
 window.tgRun = function(c){ return tgHandle(c, ""); };
 var START_T = Date.now();
 
-/* ---------- εκκίνηση ---------- */
+/* ---------- startup ---------- */
 setInterval(pollTelegram, TG_CMD_EVERY); setTimeout(pollTelegram, 5000);
 if(!DEMO && typeof TELEGRAM!=="undefined" && TELEGRAM.botToken) setTimeout(tgSetMenu, 8000);
 loadAir(); loadPharm(); drawNight();
 setInterval(loadAir, EXTRA.airEveryMin*60000);
 setInterval(loadPharm, EXTRA.pharmEveryMin*60000);
 setInterval(drawNight, 60000);
-// δοκιμή: ?night=1 δείχνει τη νυχτερινή οθόνη, ?screen=2 ή 3 τις άλλες οθόνες
+// test: ?night=1 shows the night screen, ?screen=2 or 3 the other screens
 if(/[?&]night=1/.test(location.search)) setInterval(function(){ if(body.className.indexOf("night")<0) body.className+=" night"; }, 500);
 var mS=/[?&]screen=(\d)/.exec(location.search); if(mS) setScreen(+mS[1]-1);
-window.setScreen = setScreen;   // η κορνίζα (dashboard-frame.js) γυρίζει στην κύρια οθόνη όταν ανοίγει το dashboard
+window.setScreen = setScreen;   // the photo frame (dashboard-frame.js) goes back to the main screen when the dashboard opens
 })();

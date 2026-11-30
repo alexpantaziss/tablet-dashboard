@@ -1,13 +1,13 @@
 /* dashboard-spotify.js
-   Κάρτα "Παίζει τώρα" (Spotify): όταν παίζει μουσική σε οποιαδήποτε συσκευή του λογαριασμού,
-   παίρνει τη θέση του "Coffee corner". Όταν σταματήσει (και περάσουν SPOT.keepPausedMin), γυρίζει ο καφές.
-   Χρειάζεται μια δική σου εφαρμογή στο developer.spotify.com (Client ID / Secret) και ένα refresh token
-   που βγαίνει μία φορά με σύνδεση στον λογαριασμό. Ακύρωση πρόσβασης: spotify.com > Λογαριασμός >
-   Διαχείριση εφαρμογών > Κατάργηση πρόσβασης. Τα κουμπιά ελέγχου θέλουν Premium. */
+   "Now playing" card (Spotify): while music plays on any device of the account,
+   it takes the place of the "Coffee corner". When it stops (and SPOT.keepPausedMin has passed), the coffee card comes back.
+   Needs your own app on developer.spotify.com (Client ID / Secret) and a refresh token
+   obtained once by signing in to the account. To revoke access: spotify.com > Account >
+   Manage apps > Remove access. The playback buttons need Premium. */
 var SPOTIFY = (window.LOCAL && LOCAL.SPOTIFY) || { clientId: "", clientSecret: "", refreshToken: "" };
 (function(){
-var SPOT_DEMO = /[?&]spotdemo=1/.test(location.search);   // δοκιμή εμφάνισης χωρίς λογαριασμό
-if(!SPOT_DEMO && (!SPOTIFY.clientId || !SPOTIFY.refreshToken)) return;   // χωρίς στοιχεία η κάρτα δεν εμφανίζεται ποτέ
+var SPOT_DEMO = /[?&]spotdemo=1/.test(location.search);   // display test without an account
+if(!SPOT_DEMO && (!SPOTIFY.clientId || !SPOTIFY.refreshToken)) return;   // without credentials the card never shows
 
 var SPOT = { pollPlayingSec: 5, pollIdleSec: 20, pollNightSec: 60, keepPausedMin: 10 };
 var root = document.documentElement, API = "https://api.spotify.com/v1/me/player";
@@ -25,7 +25,7 @@ function refreshTok(){
     return r.json();
   }).then(function(j){
     token = j.access_token; tokenExp = Date.now() + (j.expires_in - 60) * 1000;
-    if(j.refresh_token) store("spot_rt", j.refresh_token);   // το Spotify μπορεί να δώσει νέο
+    if(j.refresh_token) store("spot_rt", j.refresh_token);   // Spotify may return a new one
     return token;
   });
 }
@@ -39,7 +39,7 @@ function api(method, path){
   });
 }
 
-/* ---------- κατάσταση ---------- */
+/* ---------- state ---------- */
 function poll(){
   clearTimeout(pollTimer);
   api("GET", "?additional_types=episode").then(function(r){
@@ -62,11 +62,11 @@ function schedule(){
   pollTimer = setTimeout(poll, sec * 1000);
 }
 function visible(){
-  // σε παύση: φαίνεται για keepPausedMin από την τελευταία αλλαγή (timestamp του Spotify) ή από όταν το είδαμε να παίζει
+  // paused: shown for keepPausedMin after the last change (Spotify's timestamp) or since we last saw it playing
   return !!state && (state.is_playing || Date.now() - Math.max(lastPlaying, state.timestamp || 0) < SPOT.keepPausedMin * 60000);
 }
 
-/* ---------- σχεδίαση ---------- */
+/* ---------- drawing ---------- */
 function mmss(ms){ var s = Math.max(0, Math.round(ms / 1000)); return Math.floor(s / 60) + ":" + ("0" + s % 60).slice(-2); }
 function render(){
   var on = visible();
@@ -94,7 +94,7 @@ function tick(){
   $("sp-fill").style.width = (pos / dur * 100).toFixed(2) + "%";
   $("sp-cur").textContent = mmss(pos);
   $("sp-dur").textContent = "-" + mmss(dur - pos);
-  if(pos >= dur && state.is_playing){ clearInterval(tickTimer); setTimeout(poll, 800); }   // τέλος κομματιού: φέρε το επόμενο
+  if(pos >= dur && state.is_playing){ clearInterval(tickTimer); setTimeout(poll, 800); }   // end of track: fetch the next one
 }
 var ICON = {
   play:  '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.14v13.72a1 1 0 0 0 1.5.86l11.04-6.86a1 1 0 0 0 0-1.72L9.5 4.28A1 1 0 0 0 8 5.14z"/></svg>',
@@ -104,7 +104,7 @@ var ICON = {
 };
 $("sp-prev").innerHTML = ICON.prev; $("sp-next").innerHTML = ICON.next; $("sp-play").innerHTML = ICON.play;
 
-/* ---------- κουμπιά ---------- */
+/* ---------- buttons ---------- */
 function act(method, path, optimistic){
   if(busy) return; busy = true;
   if(optimistic) optimistic();

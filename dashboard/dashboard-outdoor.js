@@ -1,50 +1,50 @@
-/* dashboard-outdoor.js: οθόνη 4 "Έξω". Πότισμα, τρέξιμο, αεροπλάνα, σεισμοί.
-   Όλες οι παράμετροι έχουν προεπιλογές εδώ και αλλάζουν από το dashboard-config.js:
-   LOCAL.CONFIG.GARDEN, .RUN, .PLANES, .QUAKES (βάζεις μόνο όσα θες να αλλάξεις).
-   Θέση σπιτιού: CONFIG.LOCATION.
-   Πηγές: Open-Meteo (καιρός, εδαφική υγρασία, ποιότητα αέρα), adsb.lol με εφεδρεία το OpenSky (αεροσκάφη),
-   adsbdb.com (διαδρομή ανά callsign), EMSC seismicportal.eu (σεισμοί). Καμία δεν θέλει κλειδί. */
+/* dashboard-outdoor.js: screen 4 "Outdoor". Watering, running, planes, earthquakes.
+   Every parameter has a default here and can be changed from dashboard-config.js:
+   LOCAL.CONFIG.GARDEN, .RUN, .PLANES, .QUAKES (set only what you want to change).
+   Home location: CONFIG.LOCATION.
+   Sources: Open-Meteo (weather, soil moisture, air quality), adsb.lol with OpenSky as fallback (aircraft),
+   adsbdb.com (route per callsign), EMSC seismicportal.eu (earthquakes). None of them needs a key. */
 (function(){
 "use strict";
 function cfg(name, def){ var o = CONFIG[name] || {}, r = {}; for(var k in def) r[k] = (k in o) ? o[k] : def[k]; return r; }
 
 var GARDEN = cfg("GARDEN", {
-  kc: 0.8,              // φυτικός συντελεστής (γκαζόν/κήπος)
-  days: 3,              // πόσες μέρες πίσω μετράει το ισοζύγιο
-  rainEff: 0.8,         // ποσοστό της βροχής που φτάνει στις ρίζες
-  rainMinMm: 2,         // βροχές κάτω από αυτό δεν μετράνε
-  rainProb: 60, rainMm: 3,   // "έρχεται βροχή": πιθανότητα > 60% ΚΑΙ πάνω από 3 mm στις επόμενες 24 ώρες
-  minDeficitMm: 3,      // έλλειμμα κάτω από αυτό: δεν χρειάζεται πότισμα
-  soilWet: 0.30,        // εδαφική υγρασία 3-9 cm (m³/m³) από την οποία θεωρείται υγρό
-  windMax: 20,          // km/h, πάνω από αυτό το νερό χάνεται
+  kc: 0.8,              // crop coefficient (lawn/garden)
+  days: 3,              // how many days back the water balance counts
+  rainEff: 0.8,         // share of rain that reaches the roots
+  rainMinMm: 2,         // rain below this does not count
+  rainProb: 60, rainMm: 3,   // "rain is coming": probability > 60% AND more than 3 mm in the next 24 hours
+  minDeficitMm: 3,      // deficit below this: no watering needed
+  soilWet: 0.30,        // soil moisture at 3-9 cm (m³/m³) above which the soil counts as wet
+  windMax: 20,          // km/h, above this the water is lost
   morning: ["06:00", "09:00"], evening: ["18:00", "21:00"],
   frostC: 2
 });
 var RUN = cfg("RUN", {
   from: "06:00", to: "21:00", hours: 12,
-  idealMin: 8, idealMax: 15, perDegree: 3,   // ποινή ανά βαθμό έξω από το ιδανικό
-  hot: 25, hotPer: 5, cold: 3, coldPer: 4,   // επιπλέον ποινή πάνω από 25° / κάτω από 3°
-  dew: 18, dewPer: 6,                        // σημείο δρόσου
+  idealMin: 8, idealMax: 15, perDegree: 3,   // penalty per degree outside the ideal
+  hot: 25, hotPer: 5, cold: 3, coldPer: 4,   // extra penalty above 25° / below 3°
+  dew: 18, dewPer: 6,                        // dew point
   wind: 25, windPer: 1.5,                    // km/h
-  rain: 40, rainPer: 0.8,                    // πιθανότητα βροχής %
+  rain: 40, rainPer: 0.8,                    // rain probability %
   uv: 6, uvPer: 6,
   aqi: 60, aqiPer: 1,                        // European AQI
-  darkPenalty: 10                            // ώρες χωρίς φως μέρας
+  darkPenalty: 10                            // hours without daylight
 });
 var PLANES = cfg("PLANES", {
   radiusKm: 15, everySec: 90,
-  dailyCap: 400,        // κλήσεις adsb.lol την ημέρα (όριο τους: 500). Μετά: OpenSky
+  dailyCap: 400,        // adsb.lol calls per day (their limit: 500). After that: OpenSky
   airport: { name: "ΑΘΗ", lat: 37.9364, lon: 23.9445, km: 25, ft: 6000, vs: 300 }
 });
 var QUAKES = cfg("QUAKES", {
   maxRadiusDeg: 3, minMag: 3.0, days: 7, everyMin: 5, show: 5,
-  bannerMag: 4.0, bannerKm: 150,      // banner σε όλες τις οθόνες
-  telegramMag: 4.5, telegramKm: 100,  // και μήνυμα στο Telegram
-  windowMin: 60                       // μόνο για σεισμούς της τελευταίας ώρας
+  bannerMag: 4.0, bannerKm: 150,      // banner on every screen
+  telegramMag: 4.5, telegramKm: 100,  // and a Telegram message
+  windowMin: 60                       // only for earthquakes in the last hour
 });
 var HOME = CONFIG.LOCATION, root = document.documentElement;
 
-/* ---------- στυλ ---------- */
+/* ---------- styles ---------- */
 var css =
   "html.s4 main{display:none}" +
   "#screen4{display:none;flex:1;min-height:0;gap:.875rem;grid-template-columns:1fr 1.12fr;grid-template-rows:1fr 1fr}" +
@@ -58,14 +58,14 @@ var css =
   ".o-alert{display:flex;align-items:center;gap:.5rem;font-size:1.0625rem;font-weight:600;color:var(--warn);margin-bottom:.375rem}" +
   ".o-wrap{display:flex;gap:1.25rem;min-height:0;flex:1}" +
   ".o-main{flex:1;min-width:0}" +
-  /* γράφημα ποτίσματος */
+  /* watering chart */
   ".g-chart{flex:0 0 12.5rem;display:flex;flex-direction:column;justify-content:flex-end}" +
   ".g-chart svg{width:100%;height:auto;display:block}" +
   ".g-chart text{fill:var(--text-3);font-size:18px}" +
   ".g-chart text.td{fill:var(--text);font-weight:700}" +
   ".o-leg{display:flex;flex-wrap:wrap;gap:.25rem .875rem;font-size:.875rem;color:var(--text-2);margin-top:.25rem}" +
   ".o-leg i{display:inline-block;width:.625rem;height:.625rem;border-radius:2px;margin-right:.3125rem;vertical-align:.0625rem}" +
-  /* τρέξιμο */
+  /* running */
   ".r-top{display:flex;align-items:baseline;gap:.75rem}" +
   ".r-score{font-size:3.25rem;font-weight:600;letter-spacing:-.04em;line-height:.95;font-variant-numeric:tabular-nums}" +
   ".r-word{display:flex;align-items:center;gap:.5rem;font-size:1.5rem;font-weight:700}" +
@@ -78,7 +78,7 @@ var css =
   ".r-strip span{font-size:.8125rem;color:var(--text-3);font-variant-numeric:tabular-nums;height:1rem}" +
   ".r-strip div.best span{color:var(--text);font-weight:700}" +
   "#run-pill{display:none} body.morning #run-pill.on{display:inline-flex}" +
-  /* αεροπλάνα */
+  /* planes */
   ".pl-wrap{display:flex;gap:1rem;flex:1;min-height:0}" +
   ".pl-radar{flex:0 0 auto;height:100%;max-width:45%;aspect-ratio:1/1}" +
   ".pl-radar .ring{fill:none;stroke:var(--hairline);stroke-width:1}" +
@@ -95,7 +95,7 @@ var css =
   ".pl-l1 .km{margin-left:auto;font-weight:600;font-variant-numeric:tabular-nums}" +
   ".pl-l2{font-size:.9375rem;color:var(--text-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}" +
   ".pl-ph{font-weight:700;color:var(--accent);margin-right:.25rem}" +
-  /* σεισμοί */
+  /* earthquakes */
   ".q-row{display:flex;align-items:center;gap:.875rem;padding:.4375rem 0;border-top:1px solid var(--hairline)}" +
   ".q-row:first-child{border-top:0;padding-top:0}" +
   ".q-mag{flex:0 0 3.5rem;height:2.5rem;border-radius:.625rem;display:flex;align-items:center;justify-content:center;" +
@@ -106,7 +106,7 @@ var css =
   ".q-sub{font-size:.9375rem;color:var(--text-2)}" +
   ".q-ago{font-size:1rem;color:var(--text-2);text-align:right;white-space:nowrap}" +
   ".q-calm{display:flex;align-items:center;gap:.625rem;font-size:1.125rem;color:var(--text-2)}" +
-  /* banner σεισμού: πάνω από όλες τις οθόνες, και τη νυχτερινή */
+  /* earthquake banner: above every screen, including the night one */
   "#eq-banner{position:fixed;top:.875rem;left:50%;transform:translateX(-50%);z-index:8;display:none;align-items:center;gap:1rem;" +
     "max-width:calc(100% - 2.5rem);padding:.625rem .625rem .625rem 1.25rem;border-radius:999px;background:#2a2112;border:1px solid rgba(247,195,80,.55);" +
     "color:var(--text);font-size:1.125rem;line-height:1.3;box-shadow:0 .5rem 1.5rem rgba(0,0,0,.4)}" +
@@ -117,7 +117,7 @@ var css =
   "body.night #eq-banner{background:#111;border-color:#3a3320;color:#9aa3ae} body.night #eq-banner b{color:#b9973f}";
 var st = document.createElement("style"); st.textContent = css; document.head.appendChild(st);
 
-/* ---------- βοηθητικά ---------- */
+/* ---------- helpers ---------- */
 var R_ = Math.PI / 180;
 function distKm(a1, o1, a2, o2){
   var dA = (a2 - a1) * R_, dO = (o2 - o1) * R_;
@@ -159,7 +159,7 @@ function tgSend(text){
 function errBox(id, what){ $(id).innerHTML = '<div class="err">' + esc(what) + ' Ξαναδοκιμάζει μόνο του σε λίγα λεπτά.</div>'; }
 
 /* =====================================================================
-   1+2. Καιρός για πότισμα και τρέξιμο (μία κλήση Open-Meteo + ποιότητα αέρα ανά ώρα)
+   1+2. Weather for watering and running (one Open-Meteo call + hourly air quality)
    ===================================================================== */
 var WX = null, AQ = {}, WXT = 0;
 function loadWx(){
@@ -204,7 +204,7 @@ function nowIdx(hs){
   return hs.length - 1;
 }
 
-/* ---------- 1. Ποτίζω σήμερα; ---------- */
+/* ---------- 1. Water today? ---------- */
 function gardenCalc(){
   var D = WX.daily, ti = D.time.indexOf(ymd(new Date())); if(ti < 0) ti = Math.min(GARDEN.days, D.time.length - 1);
   var et = 0, rain = 0, rawRain = 0;
@@ -240,7 +240,7 @@ function gardenCalc(){
     g.when = b ? "Καλύτερη ώρα: <b>" + (b.d <= new Date() ? "τώρα" : dayWord(b.d) + " " + hm(b.d)) + "</b>, άνεμος " + Math.round(b.wind) + " km/h."
                : "Φυσάει πάνω από " + GARDEN.windMax + " km/h σε όλες τις κατάλληλες ώρες. Αν γίνεται, περίμενε.";
   }
-  // παγετός: σήμερα ή αύριο
+  // frost: today or tomorrow
   for(var f = ti; f <= ti + 1 && f < D.time.length; f++){
     if(D.temperature_2m_min[f] != null && D.temperature_2m_min[f] <= GARDEN.frostC){
       g.frost = "Κίνδυνος παγετού " + dayWord(lt(D.time[f])) + ": έως " + Math.round(D.temperature_2m_min[f]) + "°. Σκέπασε τα ευαίσθητα φυτά.";
@@ -249,7 +249,7 @@ function gardenCalc(){
   }
   return g;
 }
-// νωρίς το πρωί ή αργά το απόγευμα, χωρίς δυνατό άνεμο, μέσα στις επόμενες 36 ώρες
+// early morning or late afternoon, without strong wind, within the next 36 hours
 function bestWater(hs, k){
   for(var j = k; j < k + 36 && j < hs.length; j++){
     var h = hs[j];
@@ -289,7 +289,7 @@ function drawGarden(){
     '<div class="o-note">Εκτίμηση από μοντέλο καιρού (Open-Meteo), όχι μέτρηση στον κήπο.</div>';
 }
 
-/* ---------- 2. Συνθήκες για τρέξιμο ---------- */
+/* ---------- 2. Running conditions ---------- */
 function runScore(h){
   var p = 0, why = {}, t = h.temp;
   function add(k, v){ if(v > 0){ p += v; why[k] = (why[k] || 0) + v; } }
@@ -310,7 +310,7 @@ var LATER = { hot: "ανεβαίνει η ζέστη", cold: "πέφτει η θ
   rain: "μπορεί να βρέξει", uv: "δυναμώνει ο ήλιος", aqi: "χειροτερεύει ο αέρας", dark: "νυχτώνει" };
 var NOW = { hot: "κάνει ζέστη", cold: "κάνει κρύο", dew: "έχει πολλή υγρασία", wind: "φυσάει", rain: "μπορεί να βρέξει",
   uv: "ο ήλιος καίει", aqi: "ο αέρας είναι επιβαρυμένος", dark: "είναι ακόμα σκοτάδι" };
-function mainDiff(a, b){   // ο παράγοντας που χειροτερεύει περισσότερο από το a στο b
+function mainDiff(a, b){   // the factor that gets worst from a to b
   var best = null, bv = 0;
   for(var k in b.why){ var v = b.why[k] - (a.why[k] || 0); if(v > bv){ bv = v; best = k; } }
   return best;
@@ -319,7 +319,7 @@ function runCalc(){
   var hs = hours(), k = nowIdx(hs), rw = [RUN.from, RUN.to], c = [];
   for(var j = k; j < k + RUN.hours && j < hs.length; j++) if(inHM(hs[j].d, rw)) c.push(hs[j]);
   var tomorrow = false;
-  if(!c.length){   // νύχτα: οι ώρες της επόμενης μέρας
+  if(!c.length){   // night: the next day's hours
     tomorrow = true;
     for(j = k; j < hs.length && c.length < RUN.hours; j++) if(inHM(hs[j].d, rw) && dayWord(hs[j].d) !== "σήμερα") c.push(hs[j]);
   }
@@ -367,9 +367,9 @@ function drawRun(){
 }
 
 /* =====================================================================
-   3. Αεροπλάνα από πάνω μου
-   adsb.lol: δωρεάν, χωρίς κλειδί, όριο 500 κλήσεις/24ώρες ανά IP. Εφεδρεία: OpenSky ανώνυμα.
-   Ζητάμε μόνο όταν φαίνεται η οθόνη 4 και όχι τη νύχτα.
+   3. Planes overhead
+   adsb.lol: free, no key, limit 500 calls/24 h per IP. Fallback: OpenSky, anonymous.
+   We only ask while screen 4 is visible, and never at night.
    ===================================================================== */
 var AIRLINES = { AEE: "Aegean", OAL: "Olympic", SEH: "Sky Express", RYR: "Ryanair", EZY: "easyJet", EJU: "easyJet", EZS: "easyJet",
   WZZ: "Wizz Air", WMT: "Wizz Air", WUK: "Wizz Air", VLG: "Vueling", VOE: "Volotea", TRA: "Transavia", TVF: "Transavia", EWG: "Eurowings",
@@ -425,7 +425,7 @@ function prep(r){
   PL = { ac: ac, ground: ground, src: r.src, t: Date.now() };
   return PL;
 }
-// προέλευση/προορισμός από adsbdb.com, με cache 3 ημερών ανά callsign (και για τα "άγνωστα")
+// origin/destination from adsbdb.com, cached for 3 days per callsign (including the "unknown" ones)
 function routesFor(list){
   if(DEMO) return Promise.resolve();
   var need = list.filter(function(p){ var c = ROUTES[p.cs]; return /^[A-Z]{3}\d/.test(p.cs) && (!c || Date.now() - c.t > 3 * 86400000); }).slice(0, 5);
@@ -499,7 +499,7 @@ function planesTick(){
 }
 
 /* =====================================================================
-   4. Σεισμοί (EMSC), κάθε 5 λεπτά, banner και Telegram για κοντινούς και ισχυρούς
+   4. Earthquakes (EMSC), every 5 minutes, banner and Telegram for nearby and strong ones
    ===================================================================== */
 var EQ = [], EQT = 0, eqSent = (load("eq_sent") || {}).v || [], eqHidden = (load("eq_hidden") || {}).v || [];
 var REGIONS = { "GREECE": "Ελλάδα", "SOUTHERN GREECE": "Νότια Ελλάδα", "CENTRAL GREECE": "Κεντρική Ελλάδα", "NORTHERN GREECE": "Βόρεια Ελλάδα",
@@ -519,7 +519,7 @@ function loadQuakes(){
   var u = "https://www.seismicportal.eu/fdsnws/event/1/query?format=json&lat=" + HOME.lat + "&lon=" + HOME.lon +
     "&maxradius=" + QUAKES.maxRadiusDeg + "&minmag=" + QUAKES.minMag + "&starttime=" + start + "&orderby=time&limit=100";
   return fetchT(u, {}, 25000).then(function(r){ return r.text(); }).then(function(t){
-    var j = t ? JSON.parse(t) : { features: [] };   // 204 = κανένας σεισμός
+    var j = t ? JSON.parse(t) : { features: [] };   // 204 = no earthquakes
     EQ = (j.features || []).map(function(f){
       var p = f.properties;
       return { id: p.unid || f.id, t: Date.parse(p.time), mag: +p.mag, mt: p.magtype || "", reg: regionGr(p.flynn_region), lat: +p.lat, lon: +p.lon,
@@ -547,7 +547,7 @@ function drawQuakes(){
   drawBanner();
 }
 function recent(q){ return Date.now() - q.t <= QUAKES.windowMin * 60000; }
-// Για την κορνίζα (dashboard-frame.js): ο σεισμός που δείχνει τώρα το banner, ή null
+// For the photo frame (dashboard-frame.js): the earthquake the banner is showing now, or null
 window.eqNow = function(){ return EQ.filter(function(x){ return recent(x) && x.mag >= QUAKES.bannerMag && x.km <= QUAKES.bannerKm && eqHidden.indexOf(x.id) < 0; })[0] || null; };
 window.eqFmt = function(q){ return "Σεισμός " + fmt1(q.mag) + " · " + Math.round(q.km) + " km " + q.dir + " · " + agoText(q.t); };
 function drawBanner(){
@@ -575,7 +575,7 @@ $("eq-close").addEventListener("click", function(e){
   eqHidden.push(ban.dataset.id); eqHidden = eqHidden.slice(-50); store("eq_hidden", eqHidden); drawBanner();
 });
 
-/* ---------- εντολές Telegram: πότισμα, τρέξιμο, σεισμοί, αεροπλάνα ---------- */
+/* ---------- Telegram commands: watering, running, earthquakes, planes ---------- */
 function plain(c){ return c.normalize ? c.normalize("NFD").replace(/[̀-ͯ]/g, "") : c; }
 function ensureWx(){ return WX && Date.now() - WXT < 3600000 ? Promise.resolve() : loadWx(); }
 var prevCmd = window.tgCommand;
@@ -610,14 +610,14 @@ window.tgCommand = function(c){
   return prevCmd ? prevCmd(c) : null;
 };
 
-/* ---------- οθόνη 4: ανανέωση αεροπλάνων όσο φαίνεται ---------- */
+/* ---------- screen 4: refresh planes while it is visible ---------- */
 var prevShown = window.onScreenShown;
 window.onScreenShown = function(n){
   if(prevShown) prevShown(n);
   if(n === 3){ drawGarden(); drawRun(); drawQuakes(); if(Date.now() - PL.t > 45000) planesTick(); else { drawPlanes(); clearTimeout(plTimer); plTimer = setTimeout(planesTick, PLANES.everySec * 1000); } }
 };
 
-/* ---------- δεδομένα δοκιμής (?demo=1) ---------- */
+/* ---------- demo data (?demo=1) ---------- */
 function demoWx(){
   var now = new Date(), d0 = new Date(now); d0.setHours(0, 0, 0, 0); d0.setDate(d0.getDate() - 3);
   var H = { time: [], temperature_2m: [], apparent_temperature: [], dew_point_2m: [], wind_speed_10m: [], precipitation_probability: [], precipitation: [],
@@ -647,14 +647,14 @@ function demoPlanes(){
 }
 function demoQuakes(){
   var n = Date.now();
-  var big = /[?&]eqbanner=1/.test(location.search);   // δοκιμή του banner
+  var big = /[?&]eqbanner=1/.test(location.search);   // banner test
   return [[big ? 4.3 : 3.6, 68, 40, 12, 22, "CENTRAL GREECE"], [3.4, 140, 160, 300, 10, "AEGEAN SEA"], [3.1, 210, 220, 1500, 18, "SOUTHERN GREECE"],
           [3.8, 260, 110, 3100, 9, "DODECANESE ISLANDS, GREECE"], [3.2, 95, 330, 6000, 7, "GREECE"]].map(function(x, i){
     return { id: "demo" + i, mag: x[0], km: x[1], dir: compass(x[2]), t: n - x[3] * 60000, depth: x[4], reg: regionGr(x[5]), mt: "ML" };
   });
 }
 
-/* ---------- εκκίνηση ---------- */
+/* ---------- startup ---------- */
 loadWx(); loadQuakes();
 setInterval(loadWx, 30 * 60000);
 setInterval(loadQuakes, QUAKES.everyMin * 60000);
