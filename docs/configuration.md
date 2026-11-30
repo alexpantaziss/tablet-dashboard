@@ -148,7 +148,7 @@ Any RSS feed works. Feeds are fetched through rss2json, falling back to the CORS
 
 ### Companion kiosk app: `KIOSK` and `UPDATE`
 
-Ignored in Fully Kiosk Browser and on a computer.
+Used by our Home screen kiosk app. Ignored in other browsers and on a computer.
 
 | Key | Default | Description |
 | --- | --- | --- |

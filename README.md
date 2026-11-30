@@ -26,9 +26,13 @@ One HTML page. No server, no build step, no subscription.
 ## Why
 
 That tablet in your drawer is too slow for Netflix but more than fast enough to show the weather, your next bus,
-your calendar and your family photos. Tablet Dashboard is a single page that runs locally in
-[Fully Kiosk Browser](https://www.fully-kiosk.com/) (or any WebView). It loads its data straight from public APIs,
-so there is nothing to host and nothing to pay for.
+your calendar and your family photos. Tablet Dashboard is a single page that runs locally on the tablet in our own
+Android kiosk app, **Home screen**. The app shows the page full screen and adds what a browser cannot do: screenshots,
+brightness, room camera, battery and Wi-Fi health, remote updates and error reports over Telegram.
+The page loads its data straight from public APIs, so there is nothing to host and nothing to pay for.
+
+> The Home screen app is not published yet. Until it is, the page also runs in any kiosk browser
+> (for example [Fully Kiosk Browser](https://www.fully-kiosk.com/)), without the app-only features.
 
 It was built for a Huawei MediaPad T3 10 (Android 8, 1280×800, landscape) and runs on any tablet whose WebView
 is Chrome 100 or newer.
@@ -47,6 +51,8 @@ is Chrome 100 or newer.
 - 💊 **Pharmacies on duty**, sorted by distance.
 - 🌱 **Outdoor screen**: should I water the garden, is it good weather for a run, planes overhead, recent earthquakes.
 - ⏱️ **Kitchen timer and stopwatch** that survive a page reload.
+- 📱 **Own kiosk app** (Home screen): full screen, auto start, day/night brightness, Wi-Fi guard, remote update with
+  automatic rollback, crash and error reports.
 - 🤖 **Telegram bot** remote control: status, screenshot, reload, timer, room camera, remote update, error reports.
   Optional Gemini chat that knows what is on the screen.
 - 🌗 **Light theme by day, dark after sunset**, a dimmed **night screen**, and an **office-morning** layout.
@@ -90,9 +96,10 @@ Put it on a tablet:
 1. Copy `dashboard/dashboard-config.example.js` to `dashboard/dashboard-config.js` and
    `dashboard/dashboard-secrets.example.js` to `dashboard/dashboard-secrets.js`. Fill in what you want;
    anything left empty is simply hidden. Both files are git-ignored.
-2. Copy the `dashboard/` folder to the tablet (USB or `adb push`), e.g. to `/sdcard/Download/`.
-3. In Fully Kiosk Browser set the Start URL to `file:///sdcard/Download/dashboard.html` and turn on
-   Fullscreen, Keep Screen On, Launch on Boot and landscape orientation. The free version is enough.
+2. Install the Home screen kiosk app on the tablet. With `UPDATE_REPO` set, it downloads the dashboard files from
+   GitHub itself and keeps them up to date with the Telegram `update` command.
+3. No app yet? Copy the `dashboard/` folder to the tablet (USB or `adb push`, e.g. to `/sdcard/Download/`) and open
+   `file:///sdcard/Download/dashboard.html` full screen in any kiosk browser.
 
 The full walkthrough (iCloud album, TomTom, Telegram, Spotify, calendars) is in the **[setup guide](docs/setup.md)**.
 
@@ -109,7 +116,7 @@ dashboard/
   dashboard-frame.js             photo frame, iCloud photos, day/night theme
   dashboard-traffic.js           commute time (TomTom)
   dashboard-timer.js             countdown timer and stopwatch with laps
-  dashboard-kiosk.js             bridge to the companion kiosk app: screenshot, health, brightness
+  dashboard-kiosk.js             bridge to our Home screen kiosk app: screenshot, health, brightness, camera, update
   dashboard-ai.js                optional Gemini chat in Telegram
   dashboard-config.example.js    template for personal settings
   dashboard-secrets.example.js   template for secrets (TomTom key, album link, Gemini key)

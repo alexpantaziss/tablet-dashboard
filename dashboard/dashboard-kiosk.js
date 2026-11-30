@@ -5,7 +5,7 @@
    - Alert if the battery gets hot
    - Day and night brightness
    (Opening apps with automatic return is handled by the buttons in dashboard.html.)
-   In Fully Kiosk or on a computer there is no window.kiosk and this file does nothing.
+   In other browsers or on a computer there is no window.kiosk and this file does nothing.
    ===================================================================== */
 (function(){
 var K = window.kiosk;

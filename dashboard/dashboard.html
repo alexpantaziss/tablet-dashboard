@@ -12,10 +12,9 @@
 
   QUICK SETUP
   1. Fill in CONFIG below (OASA stop, work address, internet provider), or better, dashboard-config.js.
-  2. Copy the files to the tablet, e.g. to the Download folder.
-  3. Install Fully Kiosk Browser from the Play Store.
-     Start URL: file:///sdcard/Download/dashboard.html
-  4. In Fully: Keep Screen On, Fullscreen Mode, Launch on Boot.
+  2. Install our Home screen kiosk app on the tablet (it downloads and updates these files from GitHub).
+  3. Without the app: copy the files to the tablet, e.g. to the Download folder, and open
+     file:///sdcard/Download/dashboard.html full screen in any kiosk browser (e.g. Fully Kiosk Browser).
 
   Try it without internet or settings: add ?demo=1 to the end of the address.
 -->
@@ -613,7 +612,7 @@ var CONFIG = {
 
   // Theme: light during the day, dark from sunset to sunrise (times from Open-Meteo)
   THEME: { auto: true, fallbackDay: ["07:00", "18:00"] },
-  // "Home screen" app (kiosk-app). Ignored in Fully or on a computer.
+  // Our "Home screen" kiosk app (kiosk-app). Ignored in other browsers or on a computer.
   KIOSK: {
     returnMin: 10,           // when you open an app from the dashboard, return after this many minutes (0 = never)
     brightnessDay: -1,       // day brightness: -1 = as set in Android, otherwise 0.01 to 1

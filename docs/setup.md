@@ -6,7 +6,7 @@ skip whatever you do not need, and the matching card simply stays hidden.
 - [1. Try it on your computer](#1-try-it-on-your-computer)
 - [2. Create your personal files](#2-create-your-personal-files)
 - [3. Prepare the tablet](#3-prepare-the-tablet)
-- [4. Fully Kiosk Browser](#4-fully-kiosk-browser)
+- [4. The Home screen kiosk app](#4-the-home-screen-kiosk-app)
 - [5. Photos from an iCloud shared album](#5-photos-from-an-icloud-shared-album)
 - [6. Commute time (TomTom)](#6-commute-time-tomtom)
 - [7. Buses](#7-buses)
@@ -21,7 +21,8 @@ skip whatever you do not need, and the matching card simply stays hidden.
 
 - An Android tablet with a WebView based on **Chrome 100 or newer** (Android 7+ with an updated
   "Android System WebView" is usually fine). Developed on a Huawei MediaPad T3 10, Android 8, 1280×800.
-- [Fully Kiosk Browser](https://www.fully-kiosk.com/) from the Play Store (the free version is enough).
+- Our **Home screen** kiosk app (not published yet). Without it, any kiosk browser works, e.g.
+  [Fully Kiosk Browser](https://www.fully-kiosk.com/), minus the app-only features.
 - A computer with `git` (and optionally `adb` and Node.js 18+ for the Spotify step).
 
 ## 1. Try it on your computer
@@ -68,19 +69,26 @@ See the [configuration reference](configuration.md).
 > The WebView caches `.js` files. After changing a file, bump the `?v=...` value on the `<script>` lines at the end of
 > `dashboard.html` (for example to today's date) so the tablet picks up the new version.
 
-## 4. Fully Kiosk Browser
+## 4. The Home screen kiosk app
 
-1. Install Fully Kiosk Browser and open its settings.
-2. **Web Content Settings > Start URL**: `file:///sdcard/Download/dashboard.html`
-3. Turn on:
-   - **Web Content Settings > Enable Fullscreen Mode** (or Fullscreen Mode under Device Management)
-   - **Device Management > Keep Screen On**
-   - **Device Management > Launch on Boot**
-   - **Device Management > Screen Orientation**: Landscape
-4. Allow file access if Fully asks for it.
+The dashboard runs in our own Android app, **Home screen**. It shows the page full screen, starts on boot, keeps the
+screen on and exposes `window.kiosk` to the page, which adds:
 
-The page is now your home screen. It reloads itself every few hours (`REFRESH.reloadPageHours`) to stay fresh
-on old hardware.
+- Telegram `screenshot`, `health`, `camera` and `video`
+- day and night brightness (`KIOSK.brightnessDay`, `brightnessNight`, `brightnessAwake`)
+- a Wi-Fi guard that restarts Wi-Fi when it is stuck
+- remote `update` of the dashboard files from GitHub, with automatic rollback, and `upgrade` of the app itself
+- error reports: crashes, power loss, Wi-Fi drops and data sources that stop answering
+
+Set `UPDATE_REPO` in `dashboard-config.js` to the GitHub repo the app should pull the dashboard from. Your
+`dashboard-config.js` and `dashboard-secrets.js` are never overwritten by an update. App settings are in
+`CONFIG.KIOSK` and `CONFIG.UPDATE` (see [configuration](configuration.md#companion-kiosk-app-kiosk-and-update)).
+
+> **The app is not published yet.** Until it is, open `file:///sdcard/Download/dashboard.html` in any kiosk browser
+> (for example Fully Kiosk Browser: set it as the Start URL and turn on fullscreen, Keep Screen On, Launch on Boot and
+> landscape). Everything works except the features listed above.
+
+The page reloads itself every few hours (`REFRESH.reloadPageHours`) to stay fresh on old hardware.
 
 ## 5. Photos from an iCloud shared album
 

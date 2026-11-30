@@ -32,7 +32,7 @@ body:
     id: webview
     attributes:
       label: Browser / WebView version
-      placeholder: Fully Kiosk Browser 1.5x, WebView 120
+      placeholder: Home screen app 1.2, WebView 120
   - type: dropdown
     id: area
     attributes:

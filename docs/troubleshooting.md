@@ -32,8 +32,8 @@ See [configuration](configuration.md#how-overrides-work).
 
 ## Videos in the album do not play
 
-Autoplay without a touch must be allowed. In Fully Kiosk Browser look for the autoplay option in the Web Content
-settings. In a custom WebView, call `setMediaPlaybackRequiresUserGesture(false)`.
+Autoplay without a touch must be allowed. Our Home screen app allows it (`setMediaPlaybackRequiresUserGesture(false)`).
+In another kiosk browser, look for its autoplay option.
 Some HEVC videos cannot be decoded by old tablets; they are skipped. Set `FRAME.videos: false` to show photos only.
 
 ## Calendars do not load in my desktop browser

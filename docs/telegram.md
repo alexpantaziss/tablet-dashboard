@@ -26,8 +26,8 @@ Tapping a news headline on the screen sends it to the same chat.
 
 ## With the companion kiosk app
 
-These need the "Home screen" kiosk app instead of Fully Kiosk Browser. It is a separate project that is not published
-yet.
+These need our own Home screen kiosk app, the app the dashboard runs in. It is a separate project that is not
+published yet.
 
 | Command | Greek | What it does |
 | --- | --- | --- |
