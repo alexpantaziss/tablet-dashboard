@@ -1,0 +1,47 @@
+name: Live demo
+
+# Publishes dashboard/ to GitHub Pages so anyone can try the demo in a browser.
+# One-time setup: Settings > Pages > Build and deployment > Source: GitHub Actions.
+
+on:
+  push:
+    branches: [main]
+    paths: ["dashboard/**", "docs/screenshots/**", ".github/workflows/pages.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build site
+        run: |
+          mkdir -p _site
+          cp dashboard/*.html dashboard/*.js _site/
+          # personal files never exist in the repo, but make sure nothing private is published
+          rm -f _site/dashboard-config.js _site/dashboard-secrets.js
+          cat > _site/index.html <<'HTML'
+          <!doctype html>
+          <meta charset="utf-8">
+          <title>Tablet Dashboard demo</title>
+          <meta http-equiv="refresh" content="0; url=dashboard.html?demo=1">
+          <a href="dashboard.html?demo=1">Open the demo</a>
+          HTML
+
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+      - id: deployment
+        uses: actions/deploy-pages@v4

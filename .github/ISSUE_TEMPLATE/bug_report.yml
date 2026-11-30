@@ -1,0 +1,60 @@
+name: Bug report
+description: Something does not work as expected
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the report! Please remove tokens, API keys, calendar links and album links from anything you paste.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you expect, and what happened instead? Screenshots help a lot.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open dashboard.html?demo=1
+        2. Swipe to screen 3
+        3. ...
+  - type: input
+    id: device
+    attributes:
+      label: Tablet and Android version
+      placeholder: Huawei MediaPad T3 10, Android 8
+    validations:
+      required: true
+  - type: input
+    id: webview
+    attributes:
+      label: Browser / WebView version
+      placeholder: Fully Kiosk Browser 1.5x, WebView 120
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Photo frame / iCloud
+        - Weather / air quality
+        - Buses / bus map
+        - Commute (TomTom)
+        - Calendar
+        - Spotify
+        - News
+        - Pharmacies
+        - Outdoor screen
+        - Timer
+        - Telegram
+        - Layout / theme
+        - Documentation
+        - Other
+  - type: textarea
+    id: console
+    attributes:
+      label: Console errors
+      description: Errors from the browser console, the System card or a Telegram error report.
+      render: text

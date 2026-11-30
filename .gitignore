@@ -1,23 +1,26 @@
-# Προσωπικές ρυθμίσεις και κλειδιά: ΠΟΤΕ στο GitHub
+# Personal settings and keys: NEVER on GitHub
 dashboard/dashboard-config.js
 dashboard/dashboard-secrets.js
 _backup-before-split/
 _backup-before-frame/
 _backup-before-morning-v2/
 
-# Φωτογραφίες (προσωπικές / τρίτων)
+# Photos (personal / third-party)
 dashboard/dashboard-photos/
 4K Wallpaper  Dump REUPLOAD/
 
-# Προγράμματα τρίτων (adb, APK του Fully): κατεβαίνουν από τις επίσημες σελίδες
+# Third-party programs (adb, Fully APK): download them from the official sites
 tools/Android/
 
-# Προσωπικά αρχεία της εγκατάστασης (στοιχεία συσκευής, ραντεβού, δίκτυο)
+# Personal setup files (device details, appointments, network)
 /screenshots/
 tablet-setup-log.md
 tablet-final-report.md
 packages-before.txt
 dashboard/dashboard.original.html
 
-# Η εφαρμογή kiosk έχει δικό της git
+# The kiosk app has its own git repository
 kiosk-app/
+
+# Local tooling
+node_modules/

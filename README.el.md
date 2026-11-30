@@ -1,5 +1,7 @@
 # Tablet dashboard
 
+[English](README.md) · **Ελληνικά**
+
 Ένα παλιό Android tablet γίνεται ψηφιακή κορνίζα και οθόνη σπιτιού: φωτογραφίες από iCloud, χρόνος διαδρομής, καιρός, ειδήσεις, λεωφορεία ΟΑΣΑ, ημερολόγιο, Spotify, εφημερεύοντα φαρμακεία και ποιότητα αέρα. Είναι μία σελίδα HTML που τρέχει τοπικά στο [Fully Kiosk Browser](https://www.fully-kiosk.com/), χωρίς server, χωρίς build και χωρίς συνδρομές.
 
 Φτιάχτηκε για Huawei MediaPad T3 10 (Android 8) σε οριζόντια θέση, 1280x800. Δουλεύει σε οποιοδήποτε tablet με WebView από Chrome 100 και μετά.

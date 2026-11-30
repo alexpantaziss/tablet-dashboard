@@ -1,0 +1,36 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Syntax check
+        run: for f in dashboard/*.js tools/*.mjs tests/*.cjs; do node --check "$f"; done
+
+      - name: No personal files committed
+        run: |
+          for f in dashboard/dashboard-config.js dashboard/dashboard-secrets.js; do
+            if [ -e "$f" ]; then echo "::error file=$f::$f must not be committed"; exit 1; fi
+          done
+
+      - name: Install Playwright
+        run: |
+          npm install --no-save playwright@1.48.2
+          npx playwright install --with-deps chromium
+
+      - name: Smoke test (every screen in demo mode)
+        run: node tests/smoke.cjs
