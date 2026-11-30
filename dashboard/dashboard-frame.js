@@ -11,6 +11,9 @@
      μετά query για τη λίστα. Κάθε φωτογραφία κατεβαίνει στη μικρότερη έκδοση με μεγάλη πλευρά τουλάχιστον ICLOUD.minSide,
      μικραίνει εδώ ώστε να καλύπτει 1280x800 και μένει στο IndexedDB. Έλεγχος για νέες κάθε ICLOUD.checkEveryMin.
    - Αν σταματήσει το link: συνεχίζει με όσες έχει και το γράφει στην κάρτα Σύστημα (οθόνη 2) και στο Telegram "status".
+   Βίντεο του album (FRAME.videos): μπαίνουν στην ίδια σειρά με τις φωτογραφίες, χωρίς ήχο, με streaming (δεν αποθηκεύονται στο tablet,
+   το link ανανεώνεται πριν παίξουν). Παίζουν το πολύ FRAME.videoMaxSec δευτερόλεπτα. Αν ένα βίντεο δεν ξεκινήσει (δεν παίζει η μορφή,
+   δεν επιτρέπεται το autoplay, δεν υπάρχει δίκτυο), η κορνίζα μένει στη φωτογραφία και συνεχίζει με την επόμενη.
    Θέμα: φωτεινό από την ανατολή ως τη δύση, σκούρο μετά (ώρες από τον καιρό του Open-Meteo).
    Δοκιμή: ?demo=1 (κορνίζα με δοκιμαστικές φωτογραφίες), &view=dashboard, &theme=dark ή light, &traffic=1 */
 (function(){
@@ -57,6 +60,8 @@ var css =
   ".fr-layer{position:absolute;top:0;right:0;bottom:0;left:0;opacity:0;transition:opacity " + ((F.fadeMs || 1200) / 1000) + "s ease}" +
   ".fr-layer.on{opacity:1}" +
   ".fr-layer img{position:absolute;top:0;left:0;width:100%;height:100%;object-fit:cover}" +
+  ".fr-layer video{position:absolute;top:0;left:0;width:100%;height:100%;object-fit:cover;background:#000;visibility:hidden}" +
+  ".fr-layer.vid video{visibility:visible} .fr-layer.vid img, .fr-layer.vid .fr-side{display:none} .fr-layer.vtall video{object-fit:contain}" +
   /* κάθετες: ολόκληρη η φωτογραφία στη μέση, στα πλάγια η ίδια φωτογραφία σε 24 px, τεντωμένη (φυσικό θόλωμα χωρίς filter) και σκούρα */
   ".fr-side{position:absolute;top:0;right:0;bottom:0;left:0;background:#111 center/cover no-repeat;display:none}" +
   ".fr-side::after{content:'';position:absolute;top:0;right:0;bottom:0;left:0;background:rgba(0,0,0,.55)}" +
@@ -87,8 +92,8 @@ var st = document.createElement("style"); st.textContent = css; document.head.ap
 
 var fr = document.createElement("div"); fr.id = "frame"; fr.setAttribute("role", "button"); fr.setAttribute("aria-label", "Κορνίζα. Άγγιξε για το dashboard");
 fr.innerHTML =
-  '<div class="fr-layer" id="fr-a"><div class="fr-side"></div><img alt=""></div>' +
-  '<div class="fr-layer" id="fr-b"><div class="fr-side"></div><img alt=""></div>' +
+  '<div class="fr-layer" id="fr-a"><div class="fr-side"></div><img alt=""><video muted playsinline preload="auto" disablepictureinpicture></video></div>' +
+  '<div class="fr-layer" id="fr-b"><div class="fr-side"></div><img alt=""><video muted playsinline preload="auto" disablepictureinpicture></video></div>' +
   '<div id="fr-empty"></div>' +
   '<button id="fr-next" type="button" aria-label="Επόμενη φωτογραφία">&#8250;</button>' +
   '<div id="fr-strip"><div id="fr-chips"><div class="fr-chip" id="fr-car"></div><div class="fr-chip" id="fr-rain"></div><div class="fr-chip" id="fr-eq"></div><div class="fr-chip" id="fr-tm"></div></div>' +
@@ -147,6 +152,21 @@ function shrink(blob){
    iCloud: κοινόχρηστο album μέσω CloudKit (ό,τι κάνει και η σελίδα photos.icloud.com)
    ===================================================================== */
 var SYNC = { ok: null, lastOk: 0, lastTry: 0, err: "", count: 0, busy: false };
+// βίντεο: μόνο στη μνήμη (λίστα και προσωρινά links), δεν αποθηκεύονται
+var VIDS = [], vidAt = 0, vidBad = {};
+var VIDEO_RE = /movie|video|mpeg/i;
+function setVids(all){ VIDS = all.filter(function(p){ return p.video; }); vidAt = Date.now(); vidBad = {}; }
+function vidIds(){ return F.videos === false ? [] : VIDS.filter(function(v){ return !vidBad[v.id]; }).map(function(v){ return v.id; }); }
+function poolIds(){ return IDS.concat(vidIds()); }
+// τα links των βίντεο λήγουν: αν η λίστα είναι παλιότερη από 10 λεπτά, ξαναρωτάει το album πριν παίξει
+function videoUrl(id){
+  var p = Date.now() - vidAt < 10 * 60000 ? Promise.resolve() : listAlbum().then(setVids);
+  return p.then(function(){
+    var v = VIDS.filter(function(x){ return x.id === id; })[0];
+    if(!v) throw new Error("το βίντεο δεν υπάρχει πια");
+    return v.url;
+  });
+}
 (function(){ var s = load("icloud_sync"); if(s && s.v){ SYNC.lastOk = s.v.lastOk || 0; } })();
 function albumToken(u){
   var m = /\/shared\/album\/([A-Za-z0-9_-]+)/.exec(u) || /#([A-Za-z0-9_-]+)/.exec(u);
@@ -171,6 +191,21 @@ function chooseRes(asset, master){
   var min = IC.minSide || 1280;
   var ok = cands.filter(function(c){ return c.side >= min; }).sort(function(a, b){ return a.side - b.side; })[0];
   return ok || cands.sort(function(a, b){ return b.side - a.side; })[0];
+}
+// Από ένα CPLAsset και το CPLMaster του: βίντεο mp4/mov για streaming. Προτιμά τις μικρές εκδόσεις (H.264) και αφήνει το πρωτότυπο (συχνά HEVC) τελευταίο.
+function chooseVideo(asset, master){
+  var cands = [], any = field(master, "itemType") || "";
+  [["resVidMed", asset], ["resVidMed", master], ["resVidSmall", asset], ["resVidSmall", master], ["resVidFull", asset], ["resVidFull", master], ["resOriginal", master]].forEach(function(p){
+    var rec = p[1], res = field(rec, p[0] + "Res"); if(!res || !res.downloadURL) return;
+    var type = field(rec, p[0] + "FileType") || any;
+    if(!/mpeg-4|mp4|quicktime|movie/i.test(type)) return;
+    var w = field(rec, p[0] + "Width") || 0, h = field(rec, p[0] + "Height") || 0;
+    cands.push({ url: res.downloadURL.replace("${f}", "video.mp4"), side: Math.max(w, h), rank: cands.length });
+  });
+  if(!cands.length) return null;
+  var min = IC.videoMinSide || 960;
+  var ok = cands.filter(function(c){ return c.side >= min; }).sort(function(a, b){ return a.side - b.side || a.rank - b.rank; })[0];
+  return ok || cands.sort(function(a, b){ return b.side - a.side || a.rank - b.rank; })[0];
 }
 function listAlbum(){
   var key = albumToken(ALBUM);
@@ -200,7 +235,11 @@ function listAlbum(){
       assets.forEach(function(a){
         if(field(a, "isHidden") || field(a, "trashReason")) return;
         var ref = field(a, "masterRef"), m = ref && masters[ref.recordName]; if(!m) return;
-        if(/movie|video|mpeg/i.test(field(m, "itemType") || "")) return;
+        if(VIDEO_RE.test(field(m, "itemType") || "")){
+          var v = F.videos === false ? null : chooseVideo(a, m);
+          if(v) out.push({ id: "v:" + a.recordName, video: true, url: v.url, added: field(a, "addedDate") || 0 });
+          return;
+        }
         var c = chooseRes(a, m); if(!c) return;
         out.push({ id: a.recordName + ":" + c.sum, url: c.url, added: field(a, "addedDate") || 0 });
       });
@@ -212,7 +251,9 @@ function syncAlbum(){
   if(DEMO || !ALBUM || SYNC.busy) return;
   SYNC.busy = true; SYNC.lastTry = Date.now();
   var fresh = [];
-  listAlbum().then(function(list){
+  listAlbum().then(function(all){
+    setVids(all);
+    var list = all.filter(function(p){ return !p.video; });
     var want = {}; list.forEach(function(p){ want[p.id] = p; });
     return pKeys().then(function(have){
       var hv = {}; have.forEach(function(k){ hv[k] = 1; });
@@ -247,46 +288,124 @@ function syncAlbum(){
    Εναλλαγή φωτογραφιών
    ===================================================================== */
 var order = [], pos = 0, front = 0, layers = [$("fr-a"), $("fr-b")], urls = [null, null], rotTimer = null;
+var showSeq = 0, curVid = null, vidTimer = null, blank = false, lastShowAt = 0, gen = [0, 0];
 function shuffle(a){ for(var i = a.length - 1; i > 0; i--){ var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
 function refreshIds(fresh, dels){
   return pKeys().then(function(keys){
     IDS = keys;
+    var all = poolIds();   // φωτογραφίες και βίντεο
     dels = dels || [];
     // οι νέες φωτογραφίες μπαίνουν αμέσως μετά την τρέχουσα, ώστε να φανούν γρήγορα
-    var rest = order.slice(pos).filter(function(id){ return keys.indexOf(id) >= 0 && (fresh || []).indexOf(id) < 0; });
-    var missing = keys.filter(function(id){ return rest.indexOf(id) < 0 && (fresh || []).indexOf(id) < 0; });
-    order = (fresh || []).filter(function(id){ return keys.indexOf(id) >= 0; }).concat(rest, shuffle(missing));
+    var rest = order.slice(pos).filter(function(id){ return all.indexOf(id) >= 0 && (fresh || []).indexOf(id) < 0; });
+    var missing = all.filter(function(id){ return rest.indexOf(id) < 0 && (fresh || []).indexOf(id) < 0; });
+    order = (fresh || []).filter(function(id){ return all.indexOf(id) >= 0; }).concat(rest, shuffle(missing));
     pos = 0;
-    if(!urls[front] && order.length) showNext();
+    if(!shown() && order.length) showNext();
     updateEmpty();
   });
 }
 function nextId(){
   if(!order.length) return null;
-  if(pos >= order.length){ var last = order[order.length - 1]; order = shuffle(IDS.slice()); if(order.length > 1 && order[0] === last){ order.push(order.shift()); } pos = 0; }
-  return order[pos++];
+  for(var n = 0; n < 2 * order.length + 2; n++){
+    if(pos >= order.length){
+      var last = order[order.length - 1]; order = shuffle(poolIds()); if(!order.length) return null;
+      if(order.length > 1 && order[0] === last){ order.push(order.shift()); } pos = 0;
+    }
+    var id = order[pos++];
+    if(!vidBad[id]) return id;    // βίντεο που απέτυχε παραλείπεται ως τον επόμενο έλεγχο του album
+  }
+  return null;
 }
+// Εμφάνιση: το νέο στοιχείο φορτώνει στο πίσω layer και μετά γίνεται crossfade. Κάθε φορτώνεται με νέο showSeq,
+// ώστε μια καθυστερημένη φόρτωση που ξεπεράστηκε (άγγιγμα στο "επόμενη") να μην αλλάξει την οθόνη.
+function shown(){ return !!urls[front] || (/\bvid\b/.test(layers[front].className) && !blank); }
+function startFree(back){
+  gen[back]++;
+  if(urls[back]){ layers[back].querySelector("img").removeAttribute("src"); URL.revokeObjectURL(urls[back]); urls[back] = null; }
+}
+function dropVideo(v){
+  if(!v.getAttribute("src")) return;
+  v.onplaying = v.onerror = v.onended = null; v.pause(); v.removeAttribute("src"); v.load();
+}
+// ελευθερώνει το layer που έφυγε από την οθόνη (εικόνα και βίντεο), μετά το crossfade
+function freeLayer(i){
+  var img = layers[i].querySelector("img");
+  if(urls[i]){ img.removeAttribute("src"); URL.revokeObjectURL(urls[i]); urls[i] = null; }
+  dropVideo(layers[i].querySelector("video"));
+}
+function crossTo(back, cls){
+  var oldIdx = front, g = gen[oldIdx];
+  layers[back].className = "fr-layer on" + cls;
+  layers[oldIdx].className = layers[oldIdx].className.replace(/\s*\bon\b/, "");
+  front = back; blank = false;
+  setTimeout(function(){ if(oldIdx !== front && gen[oldIdx] === g) freeLayer(oldIdx); }, (F.fadeMs || 1200) + 300);
+}
+function endCur(){ clearTimeout(vidTimer); curVid = null; }
 function showNext(){
+  endCur();
   var id = nextId(); if(!id) return;
+  lastShowAt = Date.now();
+  if(id.indexOf("v:") === 0){ showVideo(id); return; }
+  var seq = ++showSeq;
   pGet(id).then(function(rec){
+    if(seq !== showSeq) return;
     if(!rec){ IDS = IDS.filter(function(x){ return x !== id; }); return; }
     var back = 1 - front, L = layers[back], img = L.querySelector("img"), side = L.querySelector(".fr-side");
+    startFree(back);
     var url = URL.createObjectURL(rec.blob);
-    img.onload = function(){
-      L.className = "fr-layer on" + (rec.tall ? " tall" : "");
-      layers[front].className = layers[front].className.replace(/\s*\bon\b/, "");
-      var oldIdx = front; front = back;
-      // ελευθερώνει την προηγούμενη εικόνα μετά το crossfade
-      setTimeout(function(){ if(urls[oldIdx] && oldIdx !== front){ layers[oldIdx].querySelector("img").removeAttribute("src"); URL.revokeObjectURL(urls[oldIdx]); urls[oldIdx] = null; } }, (F.fadeMs || 1200) + 300);
-    };
+    img.onload = function(){ if(seq === showSeq) crossTo(back, rec.tall ? " tall" : ""); };
     img.onerror = function(){ URL.revokeObjectURL(url); urls[back] = null; pDel(id).then(function(){ refreshIds(); }); };
     side.style.backgroundImage = rec.tall && rec.side ? 'url("' + rec.side + '")' : "none";
     urls[back] = url; img.src = url;
   }).catch(function(){});
 }
+// Βίντεο: χωρίς ήχο, streaming. Φαίνεται μόνο όταν αρχίσει πραγματικά να παίζει ("playing"), αλλιώς μένει η προηγούμενη φωτογραφία.
+function showVideo(id){
+  var seq = ++showSeq, back = 1 - front, L = layers[back], vid = L.querySelector("video"), started = false, guard = null;
+  startFree(back); dropVideo(vid);
+  function giveUp(){
+    if(started || seq !== showSeq) return;
+    clearTimeout(guard); vidBad[id] = 1; dropVideo(vid);
+    showNext();
+  }
+  videoUrl(id).then(function(url){
+    if(seq !== showSeq) return;
+    guard = setTimeout(giveUp, (F.videoStartSec || 20) * 1000);
+    vid.muted = true; vid.defaultMuted = true; vid.loop = false;
+    vid.onplaying = function(){
+      if(started || seq !== showSeq) return;
+      started = true; clearTimeout(guard);
+      crossTo(back, vid.videoWidth && vid.videoWidth / vid.videoHeight < 1.25 ? " vid vtall" : " vid");
+      armVideo(vid, seq);
+    };
+    vid.onerror = function(){ if(started) endVideo(seq); else giveUp(); };
+    vid.src = url;
+    var p = vid.play(); if(p && p.catch) p.catch(giveUp);
+  }).catch(giveUp);
+}
+// όριο διάρκειας: FRAME.videoMaxSec (0 = ολόκληρο, με δίχτυ ασφαλείας αν κολλήσει το streaming)
+function armVideo(vid, seq){
+  curVid = { seq: seq, el: vid };
+  var max = F.videoMaxSec == null ? 15 : F.videoMaxSec;
+  var ms = max > 0 ? max * 1000 : ((isFinite(vid.duration) ? vid.duration : 60) + 10) * 1000;
+  clearTimeout(vidTimer); vidTimer = setTimeout(function(){ endVideo(seq); }, ms);
+  vid.onended = function(){ endVideo(seq); };
+}
+function endVideo(seq){
+  if(!curVid || curVid.seq !== seq) return;
+  showNext(); rotate(frameOn);   // η επόμενη φωτογραφία παίρνει ολόκληρο τον χρόνο της
+}
+// Όταν κρύβεται η κορνίζα (άγγιγμα, νύχτα): σταματά και ελευθερώνει τα βίντεο, να μην παίζουν κρυφά
+function stopVideo(){
+  var busy = !!curVid || layers.some(function(L){ return L.querySelector("video").getAttribute("src"); });
+  if(!busy) return;
+  endCur(); showSeq++;
+  layers.forEach(function(L){ dropVideo(L.querySelector("video")); });
+  if(/\bvid\b/.test(layers[front].className)) blank = true;
+}
 function rotate(on){
   clearInterval(rotTimer); rotTimer = null;
-  if(on) rotTimer = setInterval(function(){ if(!isNight()) showNext(); }, (F.photoEverySec || 60) * 1000);
+  if(on) rotTimer = setInterval(function(){ if(!isNight() && !curVid) showNext(); }, (F.photoEverySec || 60) * 1000);
 }
 function updateEmpty(){
   var e = $("fr-empty");
@@ -306,8 +425,8 @@ function setFrame(on){
   frameOn = on;
   root.classList.toggle("frame-on", on);
   rotate(on);
-  if(on){ stripDraw(); if(!urls[front]) showNext(); }
-  else wakeDashboard();
+  if(on){ stripDraw(); if(!shown()) showNext(); }
+  else { stopVideo(); wakeDashboard(); }
 }
 // Όσο φαίνεται η κορνίζα το #app είναι κρυμμένο (λεωφορεία, ειδήσεις κ.λπ. δεν ανανεώνονται άσκοπα).
 // Όταν ξαναφανεί: κύρια οθόνη και φρέσκα δεδομένα από την cache.
@@ -324,6 +443,8 @@ function decide(){
   if(autoDash(now)){ if(frameOn){ lastTouch = Date.now(); setFrame(false); } return; }
   if(!frameOn && Date.now() - lastTouch >= (F.idleBackMin || 3) * 60000 && !isNight()) setFrame(true);
   if(frameOn) stripDraw();
+  if(isNight()) stopVideo();
+  else if(frameOn && !shown() && order.length && Date.now() - lastShowAt > 25000) showNext();   // μετά τη νύχτα ή αν έμεινε κενή
 }
 document.addEventListener("touchstart", function(){ lastTouch = Date.now(); }, { passive: true, capture: true });
 document.addEventListener("click", function(){ lastTouch = Date.now(); }, true);
@@ -383,7 +504,7 @@ window.frameRefresh = function(){ if(frameOn) stripDraw(); };
   if(!ALBUM) return "📷 Φωτογραφίες: δεν έχει οριστεί album iCloud";
   if(SYNC.ok === false) return "⚠️ Φωτογραφίες: το link του iCloud δεν απαντά (" + SYNC.err + ")" +
     (SYNC.lastOk ? ", τελευταία επιτυχία " + new Date(SYNC.lastOk).toLocaleString("el-GR") : "") + ". Συνεχίζει με " + IDS.length + " φωτογραφίες.";
-  return "📷 Φωτογραφίες: " + IDS.length + " από το iCloud" + (SYNC.lastOk ? ", έλεγχος " + hm(new Date(SYNC.lastOk)) : "") + (SYNC.err ? " (" + SYNC.err + ")" : "");
+  return "📷 Φωτογραφίες: " + IDS.length + (vidIds().length ? " και " + vidIds().length + " βίντεο" : "") + " από το iCloud" + (SYNC.lastOk ? ", έλεγχος " + hm(new Date(SYNC.lastOk)) : "") + (SYNC.err ? " (" + SYNC.err + ")" : "");
 });
 
 /* =====================================================================
