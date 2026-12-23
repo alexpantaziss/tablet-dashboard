@@ -1,5 +1,7 @@
 # Tablet dashboard
 
+**Ελληνικά** | [English](README.en.md)
+
 Ένα παλιό Android tablet γίνεται ψηφιακή κορνίζα και οθόνη σπιτιού: φωτογραφίες από iCloud, χρόνος διαδρομής, καιρός, ειδήσεις, λεωφορεία ΟΑΣΑ, ημερολόγιο, Spotify, εφημερεύοντα φαρμακεία και ποιότητα αέρα. Είναι μία σελίδα HTML που τρέχει τοπικά στο [Fully Kiosk Browser](https://www.fully-kiosk.com/), χωρίς server, χωρίς build και χωρίς συνδρομές.
 
 Φτιάχτηκε για Huawei MediaPad T3 10 (Android 8) σε οριζόντια θέση, 1280x800. Δουλεύει σε οποιοδήποτε tablet με WebView από Chrome 100 και μετά.
@@ -48,6 +50,7 @@
 - **Βίντεο στην κορνίζα:** τα βίντεο του album παίζουν ανάμεσα στις φωτογραφίες, πάντα χωρίς ήχο και με streaming (δεν αποθηκεύονται στο tablet). Παίζουν το πολύ `FRAME.videoMaxSec` δευτερόλεπτα (προεπιλογή 15). Αν ένα βίντεο δεν ξεκινήσει, μένει η φωτογραφία και συνεχίζει με την επόμενη. Θέλει autoplay χωρίς άγγιγμα στο WebView της εφαρμογής kiosk (`setMediaPlaybackRequiresUserGesture(false)`). Κλείνει με `FRAME.videos: false`.
 - **Χρόνος διαδρομής** με το [TomTom Routing API](https://developer.tomtom.com/routing-api/documentation): κύρια διαδρομή χωρίς διόδια (`avoid=tollRoads`) με λεπτά, ώρα άφιξης αν φύγεις τώρα, καθυστέρηση από κίνηση και όνομα διαδρομής. Από κάτω μικρή σύγκριση με την πιο γρήγορη διαδρομή με διόδια (π.χ. «Με Αττική Οδό: 31 λεπ. (διόδια)»), τονισμένη όταν κερδίζει πάνω από 10 λεπτά. Μόνο Δευτέρα έως Τετάρτη 07:30-08:20, κάθε 3 λεπτά (δύο κλήσεις, ή μία με `compareTolls: false`). Καμία κλήση εκτός παραθύρου. Μετά τις 08:10 ο χρόνος μένει στη λωρίδα της κορνίζας.
 - **Χρονόμετρο** (κουμπί πάνω δεξιά): αντίστροφη μέτρηση με έτοιμους χρόνους και χρονόμετρο με γύρους. Στο τέλος ήχος για 30 δευτερόλεπτα ή μέχρι να αγγίξεις την οθόνη, και απαλό αναβόσβημα. Όσο τρέχει, φαίνεται στην μπάρα, στην κορνίζα και στη νυχτερινή οθόνη, και συνεχίζει μετά από ανανέωση της σελίδας.
+- **Ελληνικά ή αγγλικά** στην οθόνη και στο Telegram: `LANG: "en"` στο `dashboard-config.js`, ή `?lang=en` στη διεύθυνση για δοκιμή.
 - **Φωτεινό θέμα τη μέρα, σκούρο μετά τη δύση** (ώρες από το Open-Meteo).
 
 Ο σχεδιασμός ακολουθεί τις [Human Interface Guidelines](https://developer.apple.com/design/human-interface-guidelines/) της Apple: κείμενα που διαβάζονται από απόσταση, στόχοι αφής τουλάχιστον 44 pt, χρώμα που δεν μεταφέρει ποτέ μόνο του πληροφορία, και κίνηση που σταματά με «Μείωση κίνησης».
@@ -57,6 +60,7 @@
 ```
 dashboard/
   dashboard.html                 σελίδα, στυλ και βασικές κάρτες (CONFIG με προεπιλογές)
+  dashboard-i18n.js              αγγλικά κείμενα (LANG: "en")
   dashboard-extras.js            αέρας, φαρμακεία, οθόνες με σύρσιμο, νύχτα, εντολές Telegram
   dashboard-calendar.js          ημερολόγια iCal (με επαναλήψεις RRULE), μικρός και μεγάλος μήνας
   dashboard-spotify.js           κάρτα "Παίζει τώρα"
@@ -65,6 +69,7 @@ dashboard/
   dashboard-frame.js             κορνίζα, φωτογραφίες iCloud, θέμα μέρας και νύχτας
   dashboard-traffic.js           χρόνος διαδρομής (TomTom)
   dashboard-timer.js             χρονόμετρο: αντίστροφη μέτρηση και χρονόμετρο με γύρους
+  dashboard-ai.js                συνομιλία με Gemini στο Telegram (κλειστή από προεπιλογή)
   dashboard-kiosk.js             γέφυρα με τη δική μας εφαρμογή kiosk: screenshot, υγεία, φωτεινότητα
   dashboard-config.example.js    πρότυπο για τις προσωπικές ρυθμίσεις
   dashboard-secrets.example.js   πρότυπο για τα μυστικά (κλειδί TomTom, link του album)
@@ -78,7 +83,7 @@ tools/
 2. **Δοκιμή στον υπολογιστή.** Άνοιξε το `dashboard/dashboard.html` στον browser. Με `?demo=1` στο τέλος της διεύθυνσης βλέπεις δοκιμαστικά δεδομένα.
 3. **Στο tablet.** Ενεργοποίησε το USB debugging και αντίγραψε τα αρχεία:
    ```
-   adb push dashboard/dashboard.html dashboard/dashboard-extras.js dashboard/dashboard-calendar.js dashboard/dashboard-spotify.js dashboard/dashboard-busmap.js dashboard/dashboard-outdoor.js dashboard/dashboard-frame.js dashboard/dashboard-traffic.js dashboard/dashboard-kiosk.js dashboard/dashboard-config.js dashboard/dashboard-secrets.js /sdcard/Download/
+   adb push dashboard/dashboard.html dashboard/dashboard-i18n.js dashboard/dashboard-extras.js dashboard/dashboard-calendar.js dashboard/dashboard-spotify.js dashboard/dashboard-busmap.js dashboard/dashboard-outdoor.js dashboard/dashboard-frame.js dashboard/dashboard-traffic.js dashboard/dashboard-kiosk.js dashboard/dashboard-ai.js dashboard/dashboard-timer.js dashboard/dashboard-config.js dashboard/dashboard-secrets.js /sdcard/Download/
    ```
    Αντί για adb μπορείς να τα αντιγράψεις και μέσω USB στον φάκελο Download.
    Το WebView κρατάει τα .js στην cache: όταν αλλάζεις ένα αρχείο, άλλαξε και το `?v=...` στις γραμμές `<script>` του `dashboard.html`.

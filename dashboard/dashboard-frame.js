@@ -1,21 +1,21 @@
-/* dashboard-frame.js: ψηφιακή κορνίζα (η προεπιλεγμένη οθόνη όλη μέρα), φωτογραφίες από iCloud, θέμα μέρας/νύχτας.
-   Ρυθμίσεις: CONFIG.FRAME, CONFIG.ICLOUD, CONFIG.THEME. Το link του album: SECRETS.ICLOUD_ALBUM_URL (dashboard-secrets.js).
+/* dashboard-frame.js: digital photo frame (the default screen all day), iCloud photos, day/night theme.
+   Settings: CONFIG.FRAME, CONFIG.ICLOUD, CONFIG.THEME. Album link: SECRETS.ICLOUD_ALBUM_URL (dashboard-secrets.js).
 
-   Κορνίζα
-   - Φωτογραφίες σε πλήρη οθόνη, μία κάθε FRAME.photoEverySec, με απλό crossfade. Χωρίς zoom, χωρίς συνεχή κίνηση.
-   - Κάτω λωρίδα: ρολόι, θερμοκρασία, επόμενο γεγονός. Μόνο όταν χρειάζεται: βροχή, σεισμός, χρόνος διαδρομής.
-   - Ένα άγγιγμα δείχνει το dashboard. Μετά από FRAME.idleBackMin λεπτά χωρίς άγγιγμα γυρίζει στην κορνίζα.
-   - Στο CONFIG.COMMUTE (π.χ. Δευ-Τετ 07:30-08:10) δείχνει μόνο του το dashboard και δεν γυρίζει στην κορνίζα. Η νύχτα μένει όπως ήταν.
-   Φωτογραφίες iCloud (κοινόχρηστο album, νέα μορφή link photos.icloud.com/shared/album/<token>)
-   - Το tablet ρωτάει απευθείας το CloudKit της Apple, όπως η σελίδα του album: resolve (προσωρινό token 20 λεπτών),
-     μετά query για τη λίστα. Κάθε φωτογραφία κατεβαίνει στη μικρότερη έκδοση με μεγάλη πλευρά τουλάχιστον ICLOUD.minSide,
-     μικραίνει εδώ ώστε να καλύπτει 1280x800 και μένει στο IndexedDB. Έλεγχος για νέες κάθε ICLOUD.checkEveryMin.
-   - Αν σταματήσει το link: συνεχίζει με όσες έχει και το γράφει στην κάρτα Σύστημα (οθόνη 2) και στο Telegram "status".
-   Βίντεο του album (FRAME.videos): μπαίνουν στην ίδια σειρά με τις φωτογραφίες, χωρίς ήχο, με streaming (δεν αποθηκεύονται στο tablet,
-   το link ανανεώνεται πριν παίξουν). Παίζουν το πολύ FRAME.videoMaxSec δευτερόλεπτα. Αν ένα βίντεο δεν ξεκινήσει (δεν παίζει η μορφή,
-   δεν επιτρέπεται το autoplay, δεν υπάρχει δίκτυο), η κορνίζα μένει στη φωτογραφία και συνεχίζει με την επόμενη.
-   Θέμα: φωτεινό από την ανατολή ως τη δύση, σκούρο μετά (ώρες από τον καιρό του Open-Meteo).
-   Δοκιμή: ?demo=1 (κορνίζα με δοκιμαστικές φωτογραφίες), &view=dashboard, &theme=dark ή light, &traffic=1 */
+   Photo frame
+   - Full-screen photos, one every FRAME.photoEverySec, with a simple crossfade. No zoom, no continuous motion.
+   - Bottom strip: clock, temperature, next event. Only when needed: rain, earthquake, commute time.
+   - One tap shows the dashboard. After FRAME.idleBackMin minutes without a touch it returns to the frame.
+   - During CONFIG.COMMUTE (e.g. Mon-Wed 07:30-08:10) it shows the dashboard by itself and does not return to the frame. Night is unchanged.
+   iCloud photos (shared album, new link format photos.icloud.com/shared/album/<token>)
+   - The tablet asks Apple's CloudKit directly, like the album's web page: resolve (temporary 20-minute token),
+     then a query for the list. Each photo is downloaded in the smallest version whose long side is at least ICLOUD.minSide,
+     resized here to cover 1280x800 and kept in IndexedDB. It checks for new ones every ICLOUD.checkEveryMin.
+   - If the link stops working: it carries on with the photos it has and says so in the System card (screen 2) and in the Telegram "status".
+   Album videos (FRAME.videos): they join the same sequence as the photos, muted and streamed (not stored on the tablet,
+   the link is refreshed before they play). They play for at most FRAME.videoMaxSec seconds. If a video does not start (unsupported format,
+   autoplay not allowed, no network), the frame stays on the photo and moves on to the next item.
+   Theme: light from sunrise to sunset, dark afterwards (times from the Open-Meteo weather).
+   Testing: ?demo=1 (frame with demo photos), &view=dashboard, &theme=dark or light, &traffic=1 */
 (function(){
 "use strict";
 var F = CONFIG.FRAME || {}, IC = CONFIG.ICLOUD || {}, TH = CONFIG.THEME || {};
@@ -23,7 +23,7 @@ var root = document.documentElement, Q = location.search;
 var ALBUM = (window.SECRETS && SECRETS.ICLOUD_ALBUM_URL) || "";
 
 /* =====================================================================
-   Θέμα
+   Theme
    ===================================================================== */
 function sunTimes(){
   var w = DEMO ? demoWeather() : (load("weather") || {}).v;
@@ -49,24 +49,24 @@ function applyTheme(){
 }
 
 /* =====================================================================
-   Στυλ και markup της κορνίζας
+   Styles and markup of the photo frame
    ===================================================================== */
 var css =
   "#frame{position:fixed;top:0;right:0;bottom:0;left:0;z-index:6;background:#000;display:none;overflow:hidden;cursor:pointer}" +
   "html.frame-on #frame{display:block}" +
   "body.night #frame{display:none}" +
   "html.frame-on #app, html.frame-on #pager, html.frame-on #eq-banner{display:none}" +
-  "body.night #app{display:flex}" +   /* τη νύχτα, με άγγιγμα, φαίνεται πάντα το dashboard όπως πριν */
+  "body.night #app{display:flex}" +   /* at night, a touch always shows the dashboard as before */
   ".fr-layer{position:absolute;top:0;right:0;bottom:0;left:0;opacity:0;transition:opacity " + ((F.fadeMs || 1200) / 1000) + "s ease}" +
   ".fr-layer.on{opacity:1}" +
   ".fr-layer img{position:absolute;top:0;left:0;width:100%;height:100%;object-fit:cover}" +
   ".fr-layer video{position:absolute;top:0;left:0;width:100%;height:100%;object-fit:cover;background:#000;visibility:hidden}" +
   ".fr-layer.vid video{visibility:visible} .fr-layer.vid img, .fr-layer.vid .fr-side{display:none} .fr-layer.vtall video{object-fit:contain}" +
-  /* κάθετες: ολόκληρη η φωτογραφία στη μέση, στα πλάγια η ίδια φωτογραφία σε 24 px, τεντωμένη (φυσικό θόλωμα χωρίς filter) και σκούρα */
+  /* portrait: the whole photo in the middle, on the sides the same photo at 24 px, stretched (natural blur without a filter) and darkened */
   ".fr-side{position:absolute;top:0;right:0;bottom:0;left:0;background:#111 center/cover no-repeat;display:none}" +
   ".fr-side::after{content:'';position:absolute;top:0;right:0;bottom:0;left:0;background:rgba(0,0,0,.55)}" +
   ".fr-layer.tall .fr-side{display:block} .fr-layer.tall img{object-fit:contain}" +
-  /* λωρίδα: σκίαση με διαβάθμιση (όχι blur), λευκό κείμενο. Αντίθεση πάνω από 4,7:1 ακόμα και σε λευκή φωτογραφία */
+  /* strip: gradient shading (no blur), white text. Contrast above 4.7:1 even on a white photo */
   "#fr-strip{position:absolute;left:0;right:0;bottom:0;padding:4.5rem 2.25rem 1.375rem;display:flex;flex-direction:column;gap:.875rem;color:#fff;" +
     "background:linear-gradient(to top,rgba(0,0,0,.62) 0,rgba(0,0,0,.55) 45%,rgba(0,0,0,0) 100%);text-shadow:0 1px 2px rgba(0,0,0,.35);pointer-events:none}" +
   "#fr-main{display:flex;align-items:flex-end;gap:1.75rem;min-width:0}" +
@@ -82,7 +82,7 @@ var css =
   "#fr-tm{font-variant-numeric:tabular-nums} #fr-tm.ring{background:rgba(196,0,26,.78)}" +
   ".fr-chip .dot{width:.875rem;height:.875rem}" +
   ".fr-chip .dot.ok{background:#30d158} .fr-chip .dot.warn{background:#ffb340} .fr-chip .dot.bad{border-color:#ff7b72}" +
-  /* κουμπί "επόμενη": δεξιά στη μέση, μεγάλο σημείο αφής (72 px), διακριτικό πάνω στη φωτογραφία */
+  /* "next" button: right, middle, large touch target (72 px), discreet over the photo */
   "#fr-next{position:absolute;right:1.25rem;top:50%;width:4.5rem;height:4.5rem;margin-top:-2.25rem;border:0;border-radius:50%;padding:0;" +
     "background:rgba(0,0,0,.38);color:#fff;font-size:2.75rem;line-height:4.25rem;text-align:center;opacity:.8;-webkit-tap-highlight-color:transparent}" +
   "#fr-next:active{background:rgba(0,0,0,.6);opacity:1}" +
@@ -90,19 +90,19 @@ var css =
   "@media (prefers-reduced-motion:reduce){.fr-layer{transition:none}}";
 var st = document.createElement("style"); st.textContent = css; document.head.appendChild(st);
 
-var fr = document.createElement("div"); fr.id = "frame"; fr.setAttribute("role", "button"); fr.setAttribute("aria-label", "Κορνίζα. Άγγιξε για το dashboard");
+var fr = document.createElement("div"); fr.id = "frame"; fr.setAttribute("role", "button"); fr.setAttribute("aria-label", _t("Κορνίζα. Άγγιξε για το dashboard"));
 fr.innerHTML =
   '<div class="fr-layer" id="fr-a"><div class="fr-side"></div><img alt=""><video muted playsinline preload="auto" disablepictureinpicture></video></div>' +
   '<div class="fr-layer" id="fr-b"><div class="fr-side"></div><img alt=""><video muted playsinline preload="auto" disablepictureinpicture></video></div>' +
   '<div id="fr-empty"></div>' +
-  '<button id="fr-next" type="button" aria-label="Επόμενη φωτογραφία">&#8250;</button>' +
+  _t('<button id="fr-next" type="button" aria-label="Επόμενη φωτογραφία">&#8250;</button>') +
   '<div id="fr-strip"><div id="fr-chips"><div class="fr-chip" id="fr-car"></div><div class="fr-chip" id="fr-rain"></div><div class="fr-chip" id="fr-eq"></div><div class="fr-chip" id="fr-tm"></div></div>' +
   '<div id="fr-main"><div id="fr-clock">--:--</div><div class="fr-i" id="fr-wx"></div><div class="fr-i" id="fr-ev"></div></div></div>';
 document.body.appendChild(fr);
 
 /* =====================================================================
-   Αποθήκη φωτογραφιών: IndexedDB (μένει μετά από reload/reboot). Αν δεν ανοίξει, μνήμη.
-   Εγγραφή: { id, blob, w, h, tall, side (μικρό dataURL για τα πλάγια), added }
+   Photo store: IndexedDB (survives reload/reboot). If it does not open, memory.
+   Record: { id, blob, w, h, tall, side (tiny dataURL for the sides), added }
    ===================================================================== */
 var DB = null, MEM = {}, IDS = [];
 function dbOpen(){
@@ -126,14 +126,14 @@ function pPut(rec){ if(DB) return tx("readwrite", function(s){ s.put(rec); }); M
 function pDel(id){ if(DB) return tx("readwrite", function(s){ s.delete(id); }); delete MEM[id]; return Promise.resolve(); }
 function pKeys(){ return DB ? tx("readonly", function(s){ return s.getAllKeys(); }) : Promise.resolve(Object.keys(MEM)); }
 
-/* ---- μικραίνει μια εικόνα (blob) ώστε να καλύπτει fitW x fitH, κρατάει και ένα μικροσκοπικό αντίγραφο για τα πλάγια ---- */
+/* ---- shrinks an image (blob) so that it covers fitW x fitH, and keeps a tiny copy for the sides ---- */
 function shrink(blob){
   return new Promise(function(res, rej){
     var url = URL.createObjectURL(blob), img = new Image();
     img.onload = function(){
       var w = img.naturalWidth, h = img.naturalHeight, W = IC.fitW || 1280, Hh = IC.fitH || 800;
-      var tall = w / h < 1.25;                                         // κάθετες και τετράγωνες: ολόκληρες, με πλάγια
-      var k = Math.min(1, tall ? Hh / h : Math.max(W / w, Hh / h));    // ποτέ μεγέθυνση
+      var tall = w / h < 1.25;                                         // portrait and square: shown whole, with side fills
+      var k = Math.min(1, tall ? Hh / h : Math.max(W / w, Hh / h));    // never enlarge
       var cw = Math.round(w * k), ch = Math.round(h * k);
       var c = document.createElement("canvas"); c.width = cw; c.height = ch;
       var g = c.getContext("2d"); g.drawImage(img, 0, 0, cw, ch);
@@ -143,27 +143,27 @@ function shrink(blob){
       URL.revokeObjectURL(url);
       c.toBlob(function(b){ c.width = c.height = 0; b ? res({ blob: b, w: cw, h: ch, tall: tall, side: side }) : rej(new Error("toBlob")); }, "image/jpeg", IC.quality || 0.86);
     };
-    img.onerror = function(){ URL.revokeObjectURL(url); rej(new Error("δεν διαβάζεται η εικόνα")); };
+    img.onerror = function(){ URL.revokeObjectURL(url); rej(new Error(_t("δεν διαβάζεται η εικόνα"))); };
     img.src = url;
   });
 }
 
 /* =====================================================================
-   iCloud: κοινόχρηστο album μέσω CloudKit (ό,τι κάνει και η σελίδα photos.icloud.com)
+   iCloud: shared album via CloudKit (the same as the photos.icloud.com page does)
    ===================================================================== */
 var SYNC = { ok: null, lastOk: 0, lastTry: 0, err: "", count: 0, busy: false };
-// βίντεο: μόνο στη μνήμη (λίστα και προσωρινά links), δεν αποθηκεύονται
+// videos: in memory only (list and temporary links), never stored
 var VIDS = [], vidAt = 0, vidBad = {};
 var VIDEO_RE = /movie|video|mpeg/i;
 function setVids(all){ VIDS = all.filter(function(p){ return p.video; }); vidAt = Date.now(); vidBad = {}; }
 function vidIds(){ return F.videos === false ? [] : VIDS.filter(function(v){ return !vidBad[v.id]; }).map(function(v){ return v.id; }); }
 function poolIds(){ return IDS.concat(vidIds()); }
-// τα links των βίντεο λήγουν: αν η λίστα είναι παλιότερη από 10 λεπτά, ξαναρωτάει το album πριν παίξει
+// video links expire: if the list is older than 10 minutes, ask the album again before playing
 function videoUrl(id){
   var p = Date.now() - vidAt < 10 * 60000 ? Promise.resolve() : listAlbum().then(setVids);
   return p.then(function(){
     var v = VIDS.filter(function(x){ return x.id === id; })[0];
-    if(!v) throw new Error("το βίντεο δεν υπάρχει πια");
+    if(!v) throw new Error(_t("το βίντεο δεν υπάρχει πια"));
     return v.url;
   });
 }
@@ -177,7 +177,7 @@ function ckPost(url, body){
 }
 function field(rec, name){ var f = rec && rec.fields && rec.fields[name]; return f ? f.value : undefined; }
 var DECODABLE = { "public.jpeg": 1, "public.png": 1 };
-// Από ένα CPLAsset και το CPLMaster του: η μικρότερη έκδοση με μεγάλη πλευρά >= minSide (αλλιώς η μεγαλύτερη που υπάρχει)
+// From a CPLAsset and its CPLMaster: the smallest version with a long side >= minSide (otherwise the largest available)
 function chooseRes(asset, master){
   var cands = [];
   [["resJPEGFull", asset], ["resJPEGMed", asset], ["resJPEGFull", master], ["resJPEGMed", master], ["resOriginal", master], ["resJPEGThumb", master]].forEach(function(p){
@@ -192,7 +192,7 @@ function chooseRes(asset, master){
   var ok = cands.filter(function(c){ return c.side >= min; }).sort(function(a, b){ return a.side - b.side; })[0];
   return ok || cands.sort(function(a, b){ return b.side - a.side; })[0];
 }
-// Από ένα CPLAsset και το CPLMaster του: βίντεο mp4/mov για streaming. Προτιμά τις μικρές εκδόσεις (H.264) και αφήνει το πρωτότυπο (συχνά HEVC) τελευταίο.
+// From a CPLAsset and its CPLMaster: mp4/mov video for streaming. Prefers the small versions (H.264) and leaves the original (often HEVC) for last.
 function chooseVideo(asset, master){
   var cands = [], any = field(master, "itemType") || "";
   [["resVidMed", asset], ["resVidMed", master], ["resVidSmall", asset], ["resVidSmall", master], ["resVidFull", asset], ["resVidFull", master], ["resOriginal", master]].forEach(function(p){
@@ -209,11 +209,11 @@ function chooseVideo(asset, master){
 }
 function listAlbum(){
   var key = albumToken(ALBUM);
-  if(!key) return Promise.reject(new Error("λάθος link album"));
+  if(!key) return Promise.reject(new Error(_t("λάθος link album")));
   return ckPost("https://ckdatabasews.icloud.com/database/1/com.apple.photos.cloud/production/public/records/resolve?remapEnums=true&sharing_url_key=" + key,
     { shortGUIDs: [{ value: key }] }).then(function(j){
     var r = j.results && j.results[0];
-    if(!r || !r.anonymousPublicAccess) throw new Error(j.errors || (r && r.serverErrorCode) ? "το album δεν βρέθηκε" : "άγνωστη απάντηση");
+    if(!r || !r.anonymousPublicAccess) throw new Error(j.errors || (r && r.serverErrorCode) ? _t("το album δεν βρέθηκε") : _t("άγνωστη απάντηση"));
     var ap = r.anonymousPublicAccess, zoneID = r.zoneID;
     var base = ap.databasePartition.replace(/:443$/, "") + "/database/1/com.apple.photos.cloud/production/shared/records/query?remapEnums=true&sharing_url_key=" + key +
       "&publicAccessAuthToken=" + encodeURIComponent(ap.token);
@@ -223,7 +223,7 @@ function listAlbum(){
           { fieldName: "direction", comparator: "EQUALS", fieldValue: { value: "ASCENDING", type: "STRING" } },
           { fieldName: "startRank", comparator: "EQUALS", fieldValue: { value: rank, type: "INT64" } }] }, zoneID: zoneID, resultsLimit: 200 })
       .then(function(q){
-        if(!q.records) throw new Error(q.serverErrorCode || "χωρίς λίστα");
+        if(!q.records) throw new Error(q.serverErrorCode || _t("χωρίς λίστα"));
         var n = 0;
         q.records.forEach(function(x){ if(x.recordType === "CPLAsset"){ assets.push(x); n++; } else if(x.recordType === "CPLMaster") masters[x.recordName] = x; });
         rank += n; pages++;
@@ -259,15 +259,15 @@ function syncAlbum(){
       var hv = {}; have.forEach(function(k){ hv[k] = 1; });
       var dels = have.filter(function(k){ return !want[k]; });
       var adds = list.filter(function(p){ return !hv[p.id]; });
-      // μία μία, για να μη γεμίζει η μνήμη του tablet
+      // one at a time, so the tablet's memory does not fill up
       var chain = Promise.all(dels.map(pDel));
       adds.forEach(function(p){
         chain = chain.then(function(){
           return fetchT(p.url, {}, 60000).then(function(r){ return r.blob(); }).then(shrink).then(function(s){
             s.id = p.id; s.added = p.added; fresh.push(p.id);
-            // η πρώτη φωτογραφία φαίνεται αμέσως, χωρίς να περιμένει να κατέβουν όλες
+            // the first photo shows at once, without waiting for all to download
             return pPut(s).then(function(){ if(!urls[front]) return refreshIds([p.id]); });
-          }).catch(function(e){ SYNC.err = "μία φωτογραφία δεν κατέβηκε (" + e.message + ")"; });
+          }).catch(function(e){ SYNC.err = _t("μία φωτογραφία δεν κατέβηκε (") + e.message + ")"; });
         });
       });
       return chain.then(function(){ return { dels: dels, total: list.length }; });
@@ -275,17 +275,17 @@ function syncAlbum(){
   }).then(function(r){
     SYNC.ok = true; SYNC.lastOk = Date.now(); SYNC.count = r.total; SYNC.err = "";
     store("icloud_sync", { lastOk: SYNC.lastOk });
-    mark("Φωτογραφίες iCloud", true);
+    mark(_t("Φωτογραφίες iCloud"), true);
     return refreshIds(fresh, r.dels);
   }).catch(function(e){
-    SYNC.ok = false; SYNC.err = e && e.message || "σφάλμα";
-    mark("Φωτογραφίες iCloud", false, "το link δεν απαντά, συνεχίζει με " + IDS.length);
+    SYNC.ok = false; SYNC.err = e && e.message || _t("σφάλμα");
+    mark(_t("Φωτογραφίες iCloud"), false, _t("το link δεν απαντά, συνεχίζει με ") + IDS.length);
     setTimeout(syncAlbum, (IC.retryMin || 5) * 60000);
   }).then(function(){ SYNC.busy = false; });
 }
 
 /* =====================================================================
-   Εναλλαγή φωτογραφιών
+   Photo rotation
    ===================================================================== */
 var order = [], pos = 0, front = 0, layers = [$("fr-a"), $("fr-b")], urls = [null, null], rotTimer = null;
 var showSeq = 0, curVid = null, vidTimer = null, blank = false, lastShowAt = 0, gen = [0, 0];
@@ -293,9 +293,9 @@ function shuffle(a){ for(var i = a.length - 1; i > 0; i--){ var j = Math.floor(M
 function refreshIds(fresh, dels){
   return pKeys().then(function(keys){
     IDS = keys;
-    var all = poolIds();   // φωτογραφίες και βίντεο
+    var all = poolIds();   // photos and videos
     dels = dels || [];
-    // οι νέες φωτογραφίες μπαίνουν αμέσως μετά την τρέχουσα, ώστε να φανούν γρήγορα
+    // new photos go right after the current one, so that they show soon
     var rest = order.slice(pos).filter(function(id){ return all.indexOf(id) >= 0 && (fresh || []).indexOf(id) < 0; });
     var missing = all.filter(function(id){ return rest.indexOf(id) < 0 && (fresh || []).indexOf(id) < 0; });
     order = (fresh || []).filter(function(id){ return all.indexOf(id) >= 0; }).concat(rest, shuffle(missing));
@@ -312,12 +312,12 @@ function nextId(){
       if(order.length > 1 && order[0] === last){ order.push(order.shift()); } pos = 0;
     }
     var id = order[pos++];
-    if(!vidBad[id]) return id;    // βίντεο που απέτυχε παραλείπεται ως τον επόμενο έλεγχο του album
+    if(!vidBad[id]) return id;    // a video that failed is skipped until the next album check
   }
   return null;
 }
-// Εμφάνιση: το νέο στοιχείο φορτώνει στο πίσω layer και μετά γίνεται crossfade. Κάθε φορτώνεται με νέο showSeq,
-// ώστε μια καθυστερημένη φόρτωση που ξεπεράστηκε (άγγιγμα στο "επόμενη") να μην αλλάξει την οθόνη.
+// Display: the new item loads in the back layer and then crossfades. Each load gets a new showSeq,
+// so that a late load that has been overtaken (a tap on "next") does not change the screen.
 function shown(){ return !!urls[front] || (/\bvid\b/.test(layers[front].className) && !blank); }
 function startFree(back){
   gen[back]++;
@@ -327,7 +327,7 @@ function dropVideo(v){
   if(!v.getAttribute("src")) return;
   v.onplaying = v.onerror = v.onended = null; v.pause(); v.removeAttribute("src"); v.load();
 }
-// ελευθερώνει το layer που έφυγε από την οθόνη (εικόνα και βίντεο), μετά το crossfade
+// frees the layer that left the screen (image and video), after the crossfade
 function freeLayer(i){
   var img = layers[i].querySelector("img");
   if(urls[i]){ img.removeAttribute("src"); URL.revokeObjectURL(urls[i]); urls[i] = null; }
@@ -359,7 +359,7 @@ function showNext(){
     urls[back] = url; img.src = url;
   }).catch(function(){});
 }
-// Βίντεο: χωρίς ήχο, streaming. Φαίνεται μόνο όταν αρχίσει πραγματικά να παίζει ("playing"), αλλιώς μένει η προηγούμενη φωτογραφία.
+// Video: muted, streaming. It shows only once it is really playing ("playing"), otherwise the previous photo stays.
 function showVideo(id){
   var seq = ++showSeq, back = 1 - front, L = layers[back], vid = L.querySelector("video"), started = false, guard = null;
   startFree(back); dropVideo(vid);
@@ -383,7 +383,7 @@ function showVideo(id){
     var p = vid.play(); if(p && p.catch) p.catch(giveUp);
   }).catch(giveUp);
 }
-// όριο διάρκειας: FRAME.videoMaxSec (0 = ολόκληρο, με δίχτυ ασφαλείας αν κολλήσει το streaming)
+// length limit: FRAME.videoMaxSec (0 = whole video, with a safety net if streaming stalls)
 function armVideo(vid, seq){
   curVid = { seq: seq, el: vid };
   var max = F.videoMaxSec == null ? 15 : F.videoMaxSec;
@@ -393,9 +393,9 @@ function armVideo(vid, seq){
 }
 function endVideo(seq){
   if(!curVid || curVid.seq !== seq) return;
-  showNext(); rotate(frameOn);   // η επόμενη φωτογραφία παίρνει ολόκληρο τον χρόνο της
+  showNext(); rotate(frameOn);   // the next photo gets its full time
 }
-// Όταν κρύβεται η κορνίζα (άγγιγμα, νύχτα): σταματά και ελευθερώνει τα βίντεο, να μην παίζουν κρυφά
+// When the frame is hidden (touch, night): stops and frees the videos, so they do not play unseen
 function stopVideo(){
   var busy = !!curVid || layers.some(function(L){ return L.querySelector("video").getAttribute("src"); });
   if(!busy) return;
@@ -410,12 +410,12 @@ function rotate(on){
 function updateEmpty(){
   var e = $("fr-empty");
   if(IDS.length){ e.style.display = "none"; return; }
-  e.textContent = !ALBUM && !DEMO ? "Δεν έχει οριστεί album iCloud (dashboard-secrets.js)." : "Φόρτωση φωτογραφιών από το iCloud...";
+  e.textContent = !ALBUM && !DEMO ? _t("Δεν έχει οριστεί album iCloud (dashboard-secrets.js).") : _t("Φόρτωση φωτογραφιών από το iCloud...");
   e.style.display = "block";
 }
 
 /* =====================================================================
-   Κορνίζα ή dashboard
+   Photo frame or dashboard
    ===================================================================== */
 var lastTouch = Date.now(), frameOn = false;
 function isNight(){ return document.body.className.indexOf("night") >= 0; }
@@ -428,8 +428,8 @@ function setFrame(on){
   if(on){ stripDraw(); if(!shown()) showNext(); }
   else { stopVideo(); wakeDashboard(); }
 }
-// Όσο φαίνεται η κορνίζα το #app είναι κρυμμένο (λεωφορεία, ειδήσεις κ.λπ. δεν ανανεώνονται άσκοπα).
-// Όταν ξαναφανεί: κύρια οθόνη και φρέσκα δεδομένα από την cache.
+// While the frame is showing, #app is hidden (buses, news etc. are not refreshed needlessly).
+// When it reappears: main screen and fresh data from the cache.
 function wakeDashboard(){
   if(window.setScreen) setScreen(0);
   try{ var w = DEMO ? demoWeather() : (load("weather") || {}).v; if(w && window.renderWeather) renderWeather(w); }catch(e){}
@@ -444,36 +444,36 @@ function decide(){
   if(!frameOn && Date.now() - lastTouch >= (F.idleBackMin || 3) * 60000 && !isNight()) setFrame(true);
   if(frameOn) stripDraw();
   if(isNight()) stopVideo();
-  else if(frameOn && !shown() && order.length && Date.now() - lastShowAt > 25000) showNext();   // μετά τη νύχτα ή αν έμεινε κενή
+  else if(frameOn && !shown() && order.length && Date.now() - lastShowAt > 25000) showNext();   // after the night or if it was left empty
 }
 document.addEventListener("touchstart", function(){ lastTouch = Date.now(); }, { passive: true, capture: true });
 document.addEventListener("click", function(){ lastTouch = Date.now(); }, true);
 var leftAt = 0;
 fr.addEventListener("click", function(e){ e.stopPropagation(); lastTouch = Date.now(); leftAt = Date.now(); setFrame(false); });
-// "επόμενη": αλλάζει φωτογραφία (με την ανακατεμένη σειρά) χωρίς να κλείσει την κορνίζα,
-// και ο χρόνος ως την επόμενη αυτόματη αλλαγή μετράει από την αρχή
+// "next": changes the photo (in the shuffled order) without closing the frame,
+// and the time until the next automatic change starts over
 var nextAt = 0;
 $("fr-next").addEventListener("click", function(e){
   e.stopPropagation(); lastTouch = Date.now();
-  if(Date.now() - nextAt < 700) return;      // όχι δεύτερη αλλαγή στη μέση του crossfade
+  if(Date.now() - nextAt < 700) return;      // no second change in the middle of the crossfade
   nextAt = Date.now(); showNext(); rotate(frameOn);
 });
-// το άγγιγμα που κλείνει την κορνίζα δεν πατάει και κάτι από κάτω (διπλό πάτημα, "ghost click")
+// the touch that closes the frame must not also press something underneath (double tap, "ghost click")
 document.addEventListener("click", function(e){ if(Date.now() - leftAt < 600 && !fr.contains(e.target)){ e.stopPropagation(); e.preventDefault(); } }, true);
 
 /* =====================================================================
-   Λωρίδα
+   Strip
    ===================================================================== */
 function wxData(){ return DEMO ? demoWeather() : (load("weather") || {}).v; }
 function rainText(w){
   if(!w || !w.hourly) return "";
   var c = w.current || {}, H = w.hourly, now = Date.now(), lim = now + (F.rainLookHours || 12) * 3600000;
-  if((c.precipitation || 0) >= 0.2) return "☔ Βρέχει";
+  if((c.precipitation || 0) >= 0.2) return _t("☔ Βρέχει");
   for(var i = 0; i < H.time.length; i++){
     var t = new Date(H.time[i]).getTime();
     if(t + 3600000 <= now) continue;
     if(t > lim) break;
-    if((H.precipitation_probability[i] || 0) >= (F.rainProb || 50)) return t <= now ? "☔ Βροχή τώρα" : "☔ Βροχή από " + hm(new Date(t));
+    if((H.precipitation_probability[i] || 0) >= (F.rainProb || 50)) return t <= now ? _t("☔ Βροχή τώρα") : _t("☔ Βροχή από ") + hm(new Date(t));
   }
   return "";
 }
@@ -483,13 +483,13 @@ function stripDraw(){
   var w = wxData();
   if(w && w.current){ var wi = wInfo(w.current.weather_code, w.current.is_day); $("fr-wx").textContent = wi.icon + " " + Math.round(w.current.temperature_2m) + "°"; }
   var ev = window.calNext ? calNext() : null;
-  $("fr-ev").textContent = ev ? (ev.allDay ? "📅 " + ev.title : "📅 " + (ev.tomorrow ? "Αύριο: " : ev.day ? ev.day + ": " : "") + ev.title + ", " + hm(ev.start)) : "";
+  $("fr-ev").textContent = ev ? (ev.allDay ? "📅 " + ev.title : "📅 " + (ev.tomorrow ? _t("Αύριο: ") : ev.day ? ev.day + ": " : "") + ev.title + ", " + hm(ev.start)) : "";
   $("fr-rain").textContent = rainText(w);
   var tr = window.trafficNow ? trafficNow() : null;
-  $("fr-car").innerHTML = tr ? '<span class="dot ' + tr.cls + '"></span>🚗 ' + tr.min + ' λεπ.' : "";
+  $("fr-car").innerHTML = tr ? '<span class="dot ' + tr.cls + '"></span>🚗 ' + tr.min + _t(' λεπ.') : "";
   var q = window.eqNow ? eqNow() : null;
   $("fr-eq").textContent = q ? "⚠️ " + eqFmt(q) : "";
-  // χρονόμετρο: το κείμενο το γράφει κάθε δευτερόλεπτο το dashboard-timer.js (window.timerNow)
+  // timer: dashboard-timer.js writes the text every second (window.timerNow)
   var tm = window.timerNow ? timerNow() : "";
   $("fr-tm").innerHTML = tm;
   $("fr-chips").className = (tr || q || tm || $("fr-rain").textContent) ? "has" : "";
@@ -497,18 +497,18 @@ function stripDraw(){
 window.frameRefresh = function(){ if(frameOn) stripDraw(); };
 
 /* =====================================================================
-   Κατάσταση: κάρτα Σύστημα και Telegram "status"
+   Status: System card and Telegram "status"
    ===================================================================== */
 (window.statusLines = window.statusLines || []).push(function(){
   if(DEMO) return "";
-  if(!ALBUM) return "📷 Φωτογραφίες: δεν έχει οριστεί album iCloud";
-  if(SYNC.ok === false) return "⚠️ Φωτογραφίες: το link του iCloud δεν απαντά (" + SYNC.err + ")" +
-    (SYNC.lastOk ? ", τελευταία επιτυχία " + new Date(SYNC.lastOk).toLocaleString("el-GR") : "") + ". Συνεχίζει με " + IDS.length + " φωτογραφίες.";
-  return "📷 Φωτογραφίες: " + IDS.length + (vidIds().length ? " και " + vidIds().length + " βίντεο" : "") + " από το iCloud" + (SYNC.lastOk ? ", έλεγχος " + hm(new Date(SYNC.lastOk)) : "") + (SYNC.err ? " (" + SYNC.err + ")" : "");
+  if(!ALBUM) return _t("📷 Φωτογραφίες: δεν έχει οριστεί album iCloud");
+  if(SYNC.ok === false) return _t("⚠️ Φωτογραφίες: το link του iCloud δεν απαντά (") + SYNC.err + ")" +
+    (SYNC.lastOk ? _t(", τελευταία επιτυχία ") + new Date(SYNC.lastOk).toLocaleString(LOCALE) : "") + _t(". Συνεχίζει με ") + IDS.length + _t(" φωτογραφίες.");
+  return _t("📷 Φωτογραφίες: ") + IDS.length + (vidIds().length ? _t(" και ") + vidIds().length + _t(" βίντεο") : "") + _t(" από το iCloud") + (SYNC.lastOk ? _t(", έλεγχος ") + hm(new Date(SYNC.lastOk)) : "") + (SYNC.err ? " (" + SYNC.err + ")" : "");
 });
 
 /* =====================================================================
-   Δοκιμαστικές φωτογραφίες (?demo=1): ζωγραφίζονται εδώ, ώστε να μη χρειάζονται αρχεία ή internet
+   Demo photos (?demo=1): drawn here, so no files or internet are needed
    ===================================================================== */
 function demoPhotos(){
   var scenes = [
@@ -536,12 +536,12 @@ function demoPhotos(){
 }
 
 /* =====================================================================
-   Εκκίνηση
+   Start-up
    ===================================================================== */
 applyTheme();
 dbOpen().then(function(db){
   DB = db;
-  if(!db && !DEMO) mark("Φωτογραφίες iCloud", false, "χωρίς IndexedDB, μόνο στη μνήμη");
+  if(!db && !DEMO) mark(_t("Φωτογραφίες iCloud"), false, _t("χωρίς IndexedDB, μόνο στη μνήμη"));
   return DEMO ? demoPhotos() : refreshIds();
 }).then(function(){
   setTimeout(syncAlbum, 4000);
