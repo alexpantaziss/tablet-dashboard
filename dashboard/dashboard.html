@@ -2,41 +2,42 @@
 <html lang="el">
 <head>
 <meta charset="utf-8">
-<!-- Κρατάει τα σφάλματα JavaScript από την πρώτη στιγμή, για την αναφορά σφαλμάτων (dashboard-kiosk.js) -->
-<script>window.__errs=[];window.addEventListener("error",function(e){if(__errs.length<20)__errs.push({t:Date.now(),m:(e.message||"σφάλμα")+" ("+String(e.filename||"").split("/").pop().split("?")[0]+":"+(e.lineno||0)+")"});});</script>
+<!-- Catches JavaScript errors from the very start, for the error report (dashboard-kiosk.js) -->
+<script>window.__errs=[];window.addEventListener("error",function(e){if(__errs.length<20)__errs.push({t:Date.now(),m:(e.message||(window._t?_t("σφάλμα"):"σφάλμα"))+" ("+String(e.filename||"").split("/").pop().split("?")[0]+":"+(e.lineno||0)+")"});});</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <meta name="theme-color" content="#0b0f17">
 <title>Home Control Center</title>
 <!--
-  HOME CONTROL CENTER για Huawei MediaPad T3 10 (1280x800, landscape)
+  HOME CONTROL CENTER for the Huawei MediaPad T3 10 (1280x800, landscape)
 
-  ΓΡΗΓΟΡΗ ΕΓΚΑΤΑΣΤΑΣΗ
-  1. Συμπλήρωσε το CONFIG πιο κάτω (στάση ΟΑΣΑ, διεύθυνση δουλειάς, πάροχος internet).
-  2. Αντέγραψε το αρχείο στο tablet, π.χ. στον φάκελο Download.
-  3. Εγκατάσταση Fully Kiosk Browser από το Play Store.
+  QUICK SETUP
+  1. Fill in CONFIG further down (OASA stop, work address, internet provider).
+  2. Copy the file to the tablet, e.g. to the Download folder.
+  3. Install Fully Kiosk Browser from the Play Store.
      Start URL: file:///sdcard/Download/dashboard.html
-  4. Στο Fully: Keep Screen On, Fullscreen Mode, Launch on Boot.
+  4. In Fully: Keep Screen On, Fullscreen Mode, Launch on Boot.
 
-  Δοκιμή χωρίς internet ή ρυθμίσεις: πρόσθεσε ?demo=1 στο τέλος της διεύθυνσης.
+  To try it without internet or settings: add ?demo=1 to the end of the address.
+  Language: LANG just above CONFIG ("el" or "en"), or ?lang=en in the address.
 -->
 <style>
   /* ------------------------------------------------------------------
-     Μονάδες: 1rem = 16 px όταν η σελίδα είναι 1280x800.
-     Στο MediaPad (density 213, DPR 1.33) το WebView βλέπει 960x600 CSS px,
-     οπότε το 1rem γίνεται 12 CSS px = 16 φυσικά pixel. Ίδιο φυσικό μέγεθος παντού.
-     Χωρίς blur, χωρίς σκιές, χωρίς συνεχή animation: το "γυαλί" είναι
-     ημιδιάφανο λευκό πάνω σε σταθερό (μία φορά ζωγραφισμένο) φόντο.
+     Units: 1rem = 16 px when the page is 1280x800.
+     On the MediaPad (density 213, DPR 1.33) the WebView sees 960x600 CSS px,
+     so 1rem becomes 12 CSS px = 16 physical pixels. Same physical size everywhere.
+     No blur, no shadows, no continuous animation: the "glass" is
+     translucent white on a fixed background that is painted once.
      ------------------------------------------------------------------ */
   :root{
     --bg:#0b0e14;
-    --surface:rgba(255,255,255,.055);      /* κάρτες */
-    --surface-2:rgba(255,255,255,.085);    /* στοιχεία μέσα σε κάρτες */
+    --surface:rgba(255,255,255,.055);      /* cards */
+    --surface-2:rgba(255,255,255,.085);    /* elements inside cards */
     --surface-press:rgba(255,255,255,.16);
     --hairline:rgba(255,255,255,.10);
-    --text:#f2f4f7;      /* κύριο κείμενο */
-    --text-2:#b1bac6;    /* δευτερεύον */
-    --text-3:#98a3b2;    /* τρίτο επίπεδο: μόνο ώρες, πηγές */
-    --accent:#7cc0ff;    /* πληροφορία, βροχή, ενότητες */
+    --text:#f2f4f7;      /* main text */
+    --text-2:#b1bac6;    /* secondary */
+    --text-3:#98a3b2;    /* third level: only times and sources */
+    --accent:#7cc0ff;    /* information, rain, sections */
     --ok:#3ddc8f; --warn:#f7c350; --bad:#ff7d88;
     --r:1.375rem; --r-sm:.875rem;
   }
@@ -53,7 +54,7 @@
     user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
   #app{height:100vh;display:flex;flex-direction:column;padding:.875rem 1.25rem 1.125rem;gap:.875rem}
 
-  /* Κεφαλίδα: το ρολόι είναι το πρώτο πράγμα που διαβάζεις από την άλλη άκρη του δωματίου */
+  /* Header: the clock is the first thing you read from the other side of the room */
   header{display:flex;align-items:center;gap:1.5rem;flex:0 0 auto;padding:0 .25rem}
   #clock{font-size:5.125rem;font-weight:500;letter-spacing:-.045em;line-height:.92;font-variant-numeric:tabular-nums}
   .hd-mid{display:flex;flex-direction:column;gap:.25rem;flex:1;min-width:0}
@@ -66,37 +67,37 @@
   .pill.dot-only{padding:0;width:3rem;justify-content:center} .pill.dot-only #net-txt{display:none}
   button.pill:active{background:var(--surface-press)}
 
-  /* Κουκκίδες κατάστασης: χρώμα ΚΑΙ σχήμα (εντάξει = γεμάτος κύκλος,
-     προσοχή = ρόμβος, σφάλμα = δαχτυλίδι), ώστε να μη στηρίζεται μόνο στο χρώμα */
+  /* Status dots: colour AND shape (OK = filled circle,
+     warning = diamond, error = ring), so that it never relies on colour alone */
   .dot{width:.75rem;height:.75rem;border-radius:50%;background:#5f6a7a;display:inline-block;flex:0 0 auto}
   .dot.ok{background:var(--ok)}
   .dot.warn{background:var(--warn);border-radius:2px;transform:rotate(45deg) scale(.9)}
   .dot.bad{background:transparent;border:3px solid var(--bad)}
 
-  /* Πλέγμα */
+  /* Grid */
   main{flex:1;display:grid;gap:.875rem;min-height:0}
-  /* Ημερήσια: καιρός | ειδήσεις + coffee corner | VPN + λεωφορεία κάτω δεξιά.
-     Αν ενεργοποιηθεί το Σπίτι ή στηθεί το Pi-hole, μπαίνουν ανάμεσα και τα λεωφορεία μικραίνουν. */
+  /* Daily: weather | news + coffee corner | VPN + buses bottom right.
+     If Home is enabled or Pi-hole is set up, they go in between and the buses shrink. */
   body.daily main{grid-template-columns:1.08fr 1.42fr .95fr;grid-template-rows:auto 1fr 12.75rem;
     grid-template-areas:"weather news vpn" "weather news bus" "weather coffee bus"}
   html:not(.no-home) body.daily main{grid-template-areas:"weather news vpn" "weather news home" "weather coffee bus"}
   html:not(.no-pihole) body.daily main{grid-template-areas:"weather news vpn" "weather news pihole" "weather coffee bus"}
-  /* Πρωινή: καιρός | λεωφορεία | διαδρομή, coffee corner, ειδήσεις */
+  /* Morning: weather | buses | commute, coffee corner, news */
   body.morning main{grid-template-columns:1fr 1.12fr 1fr;grid-template-rows:auto auto 1fr;
     grid-template-areas:"weather bus route" "weather bus coffee" "weather bus news"}
-  /* Πρωινή γραφείου: μία σταθερή οθόνη. Διαδρομή πάνω αριστερά (το πρώτο που κοιτάς), από κάτω η μέρα,
-     στη μέση ο καιρός, δεξιά οι ειδήσεις. Χωρίς λεωφορεία, coffee corner, Spotify και τελείες σελίδων. */
+  /* Office morning: one fixed screen. Commute top left (the first thing you look at), the day below it,
+     weather in the middle, news on the right. No buses, coffee corner, Spotify or page dots. */
   body.commute main{grid-template-columns:1.2fr 1fr 1fr;grid-template-rows:auto 1fr;
     grid-template-areas:"route weather news" "vpn weather news"}
   body.commute #c-bus, body.commute #c-coffee, body.commute #c-spot, body.commute #c-pihole, body.commute #c-home{display:none !important}
   body.commute #pager, body.commute #mode-btn, body.commute #run-pill{display:none !important}
   body.commute #cal-mini{display:none}
   #c-weather{grid-area:weather} #c-news{grid-area:news} #c-vpn{grid-area:vpn}
-  /* Ημερολόγιο στη θέση του VPN. Το VPN κρύβεται, ο κώδικάς του μένει. */
+  /* Calendar in place of the VPN card. The VPN card is hidden, its code stays. */
   #c-cal{grid-area:vpn} #c-vpn{display:none !important} body.morning #c-cal{display:none}
   #c-pihole{grid-area:pihole} #c-bus{grid-area:bus} #c-route{grid-area:route}
   #c-home{grid-area:home} #c-coffee{grid-area:coffee}
-  /* Spotify: στη θέση του καφέ όσο παίζει μουσική. Η πρόοδος είναι λευκή, γιατί το πράσινο εδώ σημαίνει "εντάξει". */
+  /* Spotify: in place of the coffee card while music plays. Progress is white, because green means "OK" here. */
   #c-spot{grid-area:coffee;display:none;padding:1rem 1.25rem}
   html.spot-on #c-spot{display:flex} html.spot-on #c-coffee{display:none}
   .sp-wrap{display:flex;gap:1.125rem;align-items:center;flex:1;min-height:0}
@@ -118,18 +119,18 @@
   .sp-pp{width:3rem;height:3rem;background:var(--text);color:#0b0f14}
   .sp-pp svg{width:1.5rem;height:1.5rem}
   .sp-pp:active{background:#d5dbe3}
-  /* Σύστημα (διάγνωση πηγών): κρυμμένο, ο κώδικας του μένει. */
+  /* System (source diagnostics): hidden, its code stays. */
   #c-system{display:none}
   body.daily #c-route{display:none}
   body.morning #c-vpn, body.morning #c-pihole, body.morning #c-home{display:none}
-  /* Οι κλάσεις no-home / no-pihole μπαίνουν στο <html> από το script στο τέλος */
+  /* The no-home / no-pihole classes are added to <html> by the script at the end */
   html.no-home #c-home{display:none}
   html.no-pihole #c-pihole{display:none}
-  /* Ημερήσια: πιο μαζεμένα λεωφορεία */
+  /* Daily: more compact buses */
   body.daily .b-stop{font-size:1rem}
   body.daily .b-row{padding:.5rem 0}
   body.daily .b-line{font-size:1.375rem;min-width:3.75rem}
-  body.daily .b-desc{display:none}   /* η κατεύθυνση φαίνεται ήδη από τον τίτλο της στάσης */
+  body.daily .b-desc{display:none}   /* the stop title already shows the direction */
   body.daily .b-min{font-size:2.125rem;min-width:4.75rem;margin-left:auto}
 
   .card{background:var(--surface);border:1px solid var(--hairline);border-radius:var(--r);
@@ -142,7 +143,7 @@
   .muted{color:var(--text-2)} .dim{color:var(--text-3)}
   .err{color:var(--warn);font-size:1.125rem;line-height:1.4}
 
-  /* Καιρός */
+  /* Weather */
   .w-now{display:flex;align-items:center;gap:.875rem}
   .w-ico{font-size:3.75rem;line-height:1}
   .w-now > div:last-child{min-width:0}
@@ -161,7 +162,7 @@
   .w-h .t{font-size:1rem;color:var(--text-2);font-variant-numeric:tabular-nums}
   .w-h .i{font-size:1.375rem;margin:.125rem 0;line-height:1.3}
   .w-h .v{font-size:1.1875rem;font-weight:600}
-  /* το ύψος της μπάρας το βάζει το JS σε px (έως 50px), γι' αυτό εδώ μένει σε px */
+  /* JS sets the bar height in px (up to 50px), so this stays in px */
   .w-h .bar{height:50px;display:flex;align-items:flex-end;justify-content:center;margin-top:.25rem}
   .w-h .bar i{display:block;width:56%;background:var(--accent);border-radius:3px 3px 0 0;min-height:2px}
   .w-h .p{font-size:.875rem;color:var(--accent);font-weight:500;margin-top:.125rem}
@@ -172,17 +173,17 @@
   .w-d .mm b{font-weight:600}
   .w-sun{font-size:1rem;color:var(--text-3);margin-top:.375rem}
 
-  /* Ειδήσεις: λιγότεροι, μεγαλύτεροι τίτλοι. Όσοι δεν χωράνε κρύβονται ολόκληροι,
-     αντί να κόβονται στη μέση. (Το h3 είναι το 1ο παιδί, άρα n+5 = από τον 4ο τίτλο.) */
+  /* News: fewer, larger headlines. Those that do not fit are hidden completely
+     instead of being cut in half. (The h3 is the 1st child, so n+5 = from the 4th headline.) */
   .n-sec{margin-bottom:.75rem}
   .n-sec h3{font-size:1rem;color:var(--accent);font-weight:700;margin-bottom:.125rem}
   .n-item{padding:.5625rem 0;border-top:1px solid var(--hairline);font-size:1.3125rem;font-weight:500;line-height:1.28}
   .n-sec h3 + .n-item{border-top:0}
   .n-item:active, .n-item.sending{background:rgba(255,255,255,.06)}
   .n-item .meta{font-size:1rem;font-weight:400;color:var(--text-3);margin-top:.1875rem}
-  /* κάθε τίτλος το πολύ 2 γραμμές με "…", ώστε να μη σπρώχνει τους υπόλοιπους έξω */
+  /* each headline at most 2 lines with "…", so it does not push the others out */
   .n-t{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-  /* Η στήλη ειδήσεων κυλάει με το δάχτυλο. Το σβήσιμο στο κάτω μέρος δείχνει ότι υπάρχουν κι άλλοι τίτλοι. */
+  /* The news column scrolls by finger. The fade at the bottom shows that there are more headlines. */
   #n-body{overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;
     -webkit-mask-image:linear-gradient(to bottom,#000 calc(100% - 2.5rem),transparent);mask-image:linear-gradient(to bottom,#000 calc(100% - 2.5rem),transparent)}
   #n-body::-webkit-scrollbar{width:0;height:0}
@@ -192,20 +193,20 @@
   .n-fade{animation:fade .5s ease}
   @keyframes fade{from{opacity:0}to{opacity:1}}
 
-  /* Μικρές κάρτες κατάστασης */
+  /* Small status cards */
   .st-big{display:flex;align-items:center;gap:.75rem;font-size:1.875rem;font-weight:600;line-height:1.15;margin-bottom:.375rem}
   .st-big .dot{width:1.0625rem;height:1.0625rem}
   .st-big .dot.bad{border-width:4px}
   .kv{font-size:1rem;color:var(--text-2);line-height:1.4}
-  .kv b{color:var(--text);font-weight:600;word-break:break-all}  /* IPv6 αναδιπλώνεται */
+  .kv b{color:var(--text);font-weight:600;word-break:break-all}  /* IPv6 wraps */
 
-  /* Σπίτι: μεγάλα κουμπιά που ανοίγουν τις εφαρμογές των συσκευών */
+  /* Home: large buttons that open the device apps */
   .home-grid{display:grid;grid-template-columns:1fr 1fr;gap:.5rem}
   .home-grid .btn{justify-content:flex-start;gap:.5rem;min-height:2.875rem;padding:0 .75rem;font-size:1.0625rem;white-space:nowrap;overflow:hidden}
   .home-grid .btn .ic{font-size:1.375rem;line-height:1}
   .home-grid .btn.missing{opacity:.45}
 
-  /* Coffee corner: μήνυμα ανάλογα με ώρα/μέρα/θερμοκρασία, και λέξη της ημέρας */
+  /* Coffee corner: a message based on time/day/temperature, and the word of the day */
   .cf{display:flex;gap:1rem;height:100%}
   .cf > div{flex:1;min-width:0}
   .cf-sep{flex:0 0 1px !important;background:var(--hairline)}
@@ -228,7 +229,7 @@
   .sys-list .row{display:flex;align-items:center;gap:.625rem}
   .sys-list .row span:last-child{margin-left:auto;color:var(--text-3);font-variant-numeric:tabular-nums}
 
-  /* ΟΑΣΑ: το βασικό του πρωινού, τα λεπτά είναι το μεγαλύτερο νούμερο της οθόνης μετά το ρολόι */
+  /* OASA: the main thing in the morning, the minutes are the largest number on screen after the clock */
   .b-stop{font-size:1.125rem;color:var(--text-2);margin-bottom:.25rem}
   .b-row{display:flex;align-items:center;gap:.875rem;padding:.6875rem 0;border-top:1px solid var(--hairline)}
   .b-stop + .b-row{border-top:0}
@@ -241,26 +242,26 @@
   .b-min.soon{color:var(--ok)}
   .b-empty{font-size:1.125rem;color:var(--text-2);padding:1.25rem 0;line-height:1.45}
 
-  /* Διαδρομή */
+  /* Commute */
   .r-dest{font-size:1.3125rem;margin-bottom:.875rem;line-height:1.35}
 
-  /* Νυχτερινό χαμήλωμα και ειδοποίηση */
+  /* Night dimming and notification */
   #dim{position:fixed;top:0;right:0;bottom:0;left:0;background:#000;opacity:0;pointer-events:none;transition:opacity 2s}
   body.night #dim{opacity:.55}
   #toast{position:fixed;left:50%;bottom:1.25rem;transform:translateX(-50%);background:#232a35;border:1px solid var(--hairline);
          padding:.75rem 1.25rem;border-radius:var(--r-sm);font-size:1.125rem;opacity:0;transition:opacity .4s;pointer-events:none}
   #toast.show{opacity:1}
 
-  /* Ποιότητα αέρα, UV, γύρη: δεύτερη σειρά στην κάρτα Καιρός */
+  /* Air quality, UV, pollen: second row in the Weather card */
   .w-stats.air{margin-top:-.125rem}
   .w-stat .lv{display:flex;align-items:center;gap:.4375rem}
   .w-stat .lv .dot{width:.625rem;height:.625rem}
   .w-stat .lv .dot.bad{border-width:2px}
   .w-stat span{display:block;overflow:hidden;text-overflow:ellipsis}
 
-  /* Ημερολόγιο: ώρα σε σταθερή στήλη, τίτλος σε μία γραμμή, το τρέχον με κουκκίδα + "τώρα" */
+  /* Calendar: time in a fixed column, title on one line, the current one with a dot + "now" */
   .cal-list{display:flex;flex-direction:column}
-  /* μικρός μήνας στην κύρια οθόνη (πατιέται: ανοίγει η οθόνη 3) */
+  /* small month on the main screen (tappable: opens screen 3) */
   #cal-mini{cursor:pointer;margin:-.125rem 0 .375rem;border-radius:var(--r-sm)}
   #cal-mini:active{background:rgba(255,255,255,.04)}
   .mm-t{font-size:.875rem;font-weight:700;color:var(--accent);margin-bottom:.125rem}
@@ -283,11 +284,11 @@
   .cal-more{font-size:1rem;color:var(--text-3);margin-top:.375rem}
   .cal-empty{font-size:1.125rem;color:var(--text-2);line-height:1.4}
 
-  /* Οθόνη 2 (σύρσιμο αριστερά): φαρμακεία και αέρας */
+  /* Screen 2 (swipe left): pharmacies and air */
   #screen2{display:none;flex:1;min-height:0;gap:.875rem;grid-template-columns:1.55fr 1fr}
   html.s2 main, html.s3 main{display:none}
   html.s2 #screen2{display:grid}
-  /* Οθόνη 3: ημερολόγιο μήνα + επόμενα */
+  /* Screen 3: month calendar + upcoming */
   #screen3{display:none;flex:1;min-height:0}
   html.s3 #screen3{display:flex}
   #c-month{flex:1}
@@ -347,8 +348,8 @@
   .aq-rows .row{display:flex;align-items:center;gap:.625rem;padding:.4375rem 0;border-top:1px solid var(--hairline)}
   .aq-rows .row span:last-child{margin-left:auto;font-weight:600;font-variant-numeric:tabular-nums}
 
-  /* Νυχτερινή οθόνη: μαύρο φόντο, μόνο ρολόι και τα απαραίτητα, χαμηλή φωτεινότητα κειμένου.
-     Ένα άγγιγμα δείχνει το κανονικό dashboard για 2 λεπτά. */
+  /* Night screen: black background, only the clock and the essentials, low text brightness.
+     One tap shows the normal dashboard for 2 minutes. */
   #nightv{position:fixed;top:0;right:0;bottom:0;left:0;z-index:7;background:#000;display:none;
           flex-direction:column;align-items:center;justify-content:center;color:#7d8794;text-align:center}
   body.night #nightv{display:flex}
@@ -364,10 +365,10 @@
   #dim{z-index:5} #toast{z-index:9}
 
   /* ------------------------------------------------------------------
-     ΘΕΜΑ (Apple HIG, dark-mode.md, color.md): φωτεινό τη μέρα, σκούρο από τη δύση ως την ανατολή.
-     Η κλάση light ή dark μπαίνει στο <html> από το dashboard-frame.js. Επίπεδα όπως στο iOS:
-     φόντο (grouped background), κάρτες, στοιχεία μέσα σε κάρτες. Χωρίς σκιές και χωρίς blur.
-     Αντίθεση πάνω στις κάρτες: κύριο κείμενο 17:1, δευτερεύον 10:1, τρίτο επίπεδο 6:1, χρώματα κατάστασης από 5:1.
+     THEME (Apple HIG, dark-mode.md, color.md): light by day, dark from sunset to sunrise.
+     dashboard-frame.js puts the light or dark class on <html>. Levels as in iOS:
+     background (grouped background), cards, elements inside cards. No shadows and no blur.
+     Contrast on cards: main text 17:1, secondary 10:1, third level 6:1, status colours from 5:1.
      ------------------------------------------------------------------ */
   html.dark{
     --bg:#000000; --surface:#1c1c1e; --surface-2:#2c2c2e; --surface-press:#3a3a3c; --hairline:#38383a;
@@ -400,7 +401,7 @@
   html.light #eq-banner{background:#fff4e5;border-color:rgba(166,75,0,.45)}
   html.light #eq-banner, html.dark #eq-banner{box-shadow:none}
   html.light .q-mag.m4, html.light .q-mag.m5{color:#fff}
-  /* Κάρτα Σύστημα: στην οθόνη 2, κάτω από τον αέρα (εκεί φαίνεται και η κατάσταση του iCloud) */
+  /* System card: on screen 2, below the air card (the iCloud status shows there too) */
   #screen2{grid-template-rows:1fr auto}
   #screen2 #c-pharm{grid-row:1 / span 2}
   #screen2 #c-system{display:flex}
@@ -464,7 +465,7 @@
       </div>
     </section>
 
-    <!-- Spotify: παίρνει τη θέση του Coffee corner όσο παίζει μουσική (dashboard-spotify.js) -->
+    <!-- Spotify: takes the place of the Coffee corner while music plays (dashboard-spotify.js) -->
     <section class="card" id="c-spot" aria-label="Spotify, παίζει τώρα">
       <div class="sp-wrap">
         <div class="sp-art" id="sp-art"></div>
@@ -493,7 +494,7 @@
     </section>
   </main>
 
-  <!-- Οθόνη 2: σύρε αριστερά για να φανεί, δεξιά για να γυρίσεις -->
+  <!-- Screen 2: swipe left to show it, right to go back -->
   <div id="screen2">
     <section class="card" id="c-pharm">
       <h2>Εφημερεύοντα φαρμακεία <span class="sp"></span><small id="ph-upd"></small></h2>
@@ -509,7 +510,7 @@
     </section>
   </div>
 
-  <!-- Οθόνη 3: ημερολόγιο μήνα, από κάτω τα επόμενα (ή της μέρας που πατήθηκε) -->
+  <!-- Screen 3: month calendar, with upcoming events below (or those of the tapped day) -->
   <div id="screen3">
     <section class="card" id="c-month">
       <div class="body">
@@ -527,7 +528,7 @@
     </section>
   </div>
 
-  <!-- Οθόνη 4: έξω. Πότισμα, τρέξιμο, αεροπλάνα, σεισμοί (dashboard-outdoor.js) -->
+  <!-- Screen 4: outdoors. Watering, running, planes, earthquakes (dashboard-outdoor.js) -->
   <div id="screen4">
     <section class="card" id="c-garden">
       <h2>Ποτίζω σήμερα; <span class="sp"></span><small id="g-upd"></small></h2>
@@ -550,156 +551,176 @@
 <div id="dim"></div>
 <div id="toast"></div>
 
-<!-- Προσωπικές ρυθμίσεις και κλειδιά (δεν ανεβαίνουν στο GitHub). Αν λείπει, η σελίδα δουλεύει με τις προεπιλογές. -->
-<script src="dashboard-config.js?v=20261122h"></script>
-<!-- Μυστικά (κλειδί TomTom, link του album iCloud): ξεχωριστό αρχείο, στο .gitignore -->
-<script src="dashboard-secrets.js?v=20261122h"></script>
+<!-- Personal settings and keys (never uploaded to GitHub). If missing, the page works with the defaults. -->
+<script src="dashboard-config.js?v=20261223a"></script>
+<!-- Secrets (TomTom key, iCloud album link): separate file, in .gitignore -->
+<script src="dashboard-secrets.js?v=20261223a"></script>
+<!-- English texts. If missing, the page stays in Greek. -->
+<script src="dashboard-i18n.js?v=20261223a"></script>
 <script>
 /* =====================================================================
-   CONFIG: όλες οι ρυθμίσεις είναι εδώ
+   Γλώσσα | Language: "el" ή/or "en". Ορίζεται στο dashboard-config.js: CONFIG.LANG | set it in dashboard-config.js: CONFIG.LANG
+   Δοκιμή | Testing: ?lang=en
+   The Greek text in the code is the key. _t("...") returns the English text from dashboard-i18n.js, or the Greek one if there is none.
+   ===================================================================== */
+var LANG = (/[?&]lang=(el|en)\b/.exec(location.search) || [])[1] || (window.LOCAL && LOCAL.CONFIG && LOCAL.CONFIG.LANG) || "el";
+var DICT = (window.I18N && I18N[LANG]) || null;
+if(!DICT) LANG = "el";
+var LOCALE = LANG === "el" ? "el-GR" : "en-GB", DEC = LANG === "el" ? "," : ".", THOU = LANG === "el" ? "." : ",";
+function _t(s){ return DICT && Object.prototype.hasOwnProperty.call(DICT, s) ? DICT[s] : s; }
+// Translates the static text of the page (headings, buttons, aria-labels)
+if(DICT) (function(){
+  document.documentElement.lang = LANG;
+  var w = document.createTreeWalker(document.getElementById("app"), NodeFilter.SHOW_TEXT), n;
+  while((n = w.nextNode())){ var s = n.nodeValue.trim(); if(s && _t(s) !== s) n.nodeValue = n.nodeValue.replace(s, _t(s)); }
+  [].forEach.call(document.querySelectorAll("#app [aria-label]"), function(e){ e.setAttribute("aria-label", _t(e.getAttribute("aria-label"))); });
+})();
+
+/* =====================================================================
+   CONFIG: όλες οι ρυθμίσεις είναι εδώ | all settings are here
    ===================================================================== */
 var CONFIG = {
-  NAME: "",                       // για το "Καλημέρα, ..."
+  NAME: "",                       // για το "Καλημέρα, ..." | for "Good morning, ..."
 
-  LOCATION: { name: "Αθήνα", lat: 37.9755, lon: 23.7348 },
+  LOCATION: { name: _t("Αθήνα"), lat: 37.9755, lon: 23.7348 },
 
-  // Πρωινή λειτουργία: ημέρες (1=Δευτέρα ... 5=Παρασκευή, 6=Σάββατο, 0=Κυριακή) και ώρες
+  // Πρωινή λειτουργία: ημέρες (1=Δευτέρα ... 5=Παρασκευή, 6=Σάββατο, 0=Κυριακή) και ώρες | Morning mode: days (1=Monday ... 5=Friday, 6=Saturday, 0=Sunday) and hours
   MORNING: { days: [1,2,3,4,5], from: "06:30", to: "09:30" },
 
-  // Πρωινή οθόνη γραφείου: μία σταθερή οθόνη με τη διαδρομή στη θέση των λεωφορείων.
-  // Χωρίς σύρσιμο, χωρίς τελείες σελίδων και χωρίς επιστροφή στην κορνίζα. Έχει προτεραιότητα από το MORNING.
+  // Πρωινή οθόνη γραφείου: μία σταθερή οθόνη με τη διαδρομή στη θέση των λεωφορείων. | Office morning screen: one fixed screen with the commute in place of the buses.
+  // Χωρίς σύρσιμο, χωρίς τελείες σελίδων και χωρίς επιστροφή στην κορνίζα. Έχει προτεραιότητα από το MORNING. | No swiping, no page dots and no return to the photo frame. Takes priority over MORNING.
   COMMUTE: { days: [1,2,3], from: "07:30", to: "08:10" },
 
-  // Νυχτερινό χαμήλωμα οθόνης (βάλε enabled:false για να μην χαμηλώνει)
+  // Νυχτερινό χαμήλωμα οθόνης (βάλε enabled:false για να μην χαμηλώνει) | Night dimming (set enabled:false to turn it off)
   NIGHT: { enabled: true, from: "23:30", to: "06:15" },
 
-  // Ψηφιακή κορνίζα: η προεπιλεγμένη οθόνη όλη μέρα (εκτός νύχτας). Ένα άγγιγμα δείχνει το dashboard.
+  // Ψηφιακή κορνίζα: η προεπιλεγμένη οθόνη όλη μέρα (εκτός νύχτας). Ένα άγγιγμα δείχνει το dashboard. | Digital photo frame: the default screen all day (except at night). One tap shows the dashboard.
   FRAME: {
     enabled: true,
-    photoEverySec: 60,          // αλλαγή φωτογραφίας
+    photoEverySec: 60,          // αλλαγή φωτογραφίας | photo change
     fadeMs: 1200,               // crossfade
-    videos: true,               // τα βίντεο του album παίζουν στην κορνίζα, πάντα χωρίς ήχο (false: μόνο φωτογραφίες)
-    videoMaxSec: 15,            // μέγιστη διάρκεια κάθε βίντεο (0: ολόκληρο)
-    videoStartSec: 20,          // αν δεν ξεκινήσει μέσα σε τόσα δευτερόλεπτα, πάει στην επόμενη φωτογραφία
-    idleBackMin: 3,             // επιστροφή στην κορνίζα χωρίς άγγιγμα
-    // στις ώρες του COMMUTE δείχνει μόνο του το dashboard (πρωινή οθόνη γραφείου)
-    rainProb: 50,               // "Βροχή από ..." όταν η πιθανότητα φτάνει αυτό το %
-    rainLookHours: 12           // πόσες ώρες μπροστά κοιτάει για βροχή
+    videos: true,               // τα βίντεο του album παίζουν στην κορνίζα, πάντα χωρίς ήχο (false: μόνο φωτογραφίες) | album videos play in the frame, always muted (false: photos only)
+    videoMaxSec: 15,            // μέγιστη διάρκεια κάθε βίντεο (0: ολόκληρο) | maximum length of each video (0: whole)
+    videoStartSec: 20,          // αν δεν ξεκινήσει μέσα σε τόσα δευτερόλεπτα, πάει στην επόμενη φωτογραφία | if it does not start within this many seconds, move to the next photo
+    idleBackMin: 3,             // επιστροφή στην κορνίζα χωρίς άγγιγμα | return to the frame without a touch
+    // στις ώρες του COMMUTE δείχνει μόνο του το dashboard (πρωινή οθόνη γραφείου) | during COMMUTE hours it shows the dashboard by itself (office morning screen)
+    rainProb: 50,               // "Βροχή από ..." όταν η πιθανότητα φτάνει αυτό το % | "Rain from ..." when the probability reaches this %
+    rainLookHours: 12           // πόσες ώρες μπροστά κοιτάει για βροχή | how many hours ahead to look for rain
   },
 
-  // Φωτογραφίες από κοινόχρηστο album iCloud (το link είναι στο dashboard-secrets.js)
+  // Φωτογραφίες από κοινόχρηστο album iCloud (το link είναι στο dashboard-secrets.js) | Photos from a shared iCloud album (the link is in dashboard-secrets.js)
   ICLOUD: {
-    checkEveryMin: 30,          // έλεγχος για νέες φωτογραφίες
-    minSide: 1280,              // ελάχιστη μεγάλη πλευρά της έκδοσης που κατεβαίνει
-    fitW: 1280, fitH: 800,      // μικραίνουν στο tablet ώστε να καλύπτουν 1280x800
-    videoMinSide: 960,          // ελάχιστη μεγάλη πλευρά του βίντεο που παίζει (streaming, δεν αποθηκεύεται)
-    quality: 0.86,              // JPEG στην cache
-    retryMin: 5                 // νέα προσπάθεια όταν αποτύχει
+    checkEveryMin: 30,          // έλεγχος για νέες φωτογραφίες | check for new photos
+    minSide: 1280,              // ελάχιστη μεγάλη πλευρά της έκδοσης που κατεβαίνει | minimum long side of the version that is downloaded
+    fitW: 1280, fitH: 800,      // μικραίνουν στο tablet ώστε να καλύπτουν 1280x800 | resized on the tablet to cover 1280x800
+    videoMinSide: 960,          // ελάχιστη μεγάλη πλευρά του βίντεο που παίζει (streaming, δεν αποθηκεύεται) | minimum long side of the video played (streaming, not stored)
+    quality: 0.86,              // JPEG στην cache | JPEG in the cache
+    retryMin: 5                 // νέα προσπάθεια όταν αποτύχει | retry after a failure
   },
 
-  // Χρόνος διαδρομής με TomTom (το κλειδί είναι στο dashboard-secrets.js). Καμία κλήση εκτός παραθύρου.
-  // Κύρια διαδρομή χωρίς διόδια. Μετά το τέλος του COMMUTE ο χρόνος μένει στη λωρίδα της κορνίζας.
+  // Χρόνος διαδρομής με TomTom (το κλειδί είναι στο dashboard-secrets.js). Καμία κλήση εκτός παραθύρου. | Commute time with TomTom (the key is in dashboard-secrets.js). No calls outside the window.
+  // Κύρια διαδρομή χωρίς διόδια. Μετά το τέλος του COMMUTE ο χρόνος μένει στη λωρίδα της κορνίζας. | Main route without tolls. After COMMUTE ends the time stays in the frame's strip.
   TOMTOM: {
     days: [1,2,3], from: "07:30", to: "08:20",
     everyMin: 3,
-    avoidTolls: true,           // κύρια διαδρομή: avoid=tollRoads
-    compareTolls: true,         // δεύτερη κλήση με διόδια και μικρή γραμμή σύγκρισης (false = καμία δεύτερη κλήση)
-    tollGainMin: 10,            // η γραμμή τονίζεται όταν τα διόδια κερδίζουν πάνω από τόσα λεπτά
+    avoidTolls: true,           // κύρια διαδρομή: avoid=tollRoads | main route: avoid=tollRoads
+    compareTolls: true,         // δεύτερη κλήση με διόδια και μικρή γραμμή σύγκρισης (false = καμία δεύτερη κλήση) | second call with tolls and a small comparison line (false = no second call)
+    tollGainMin: 10,            // η γραμμή τονίζεται όταν τα διόδια κερδίζουν πάνω από τόσα λεπτά | the line is highlighted when tolls save more than this many minutes
     maxAlternatives: 2,
-    usualRoad: "",              // η συνηθισμένη διαδρομή (κενό = η πιο γρήγορη). Άλλη δείχνεται μόνο αν κερδίζει πάνω από altGainMin
+    usualRoad: "",              // η συνηθισμένη διαδρομή (κενό = η πιο γρήγορη). Άλλη δείχνεται μόνο αν κερδίζει πάνω από altGainMin | your usual route (empty = the fastest). Another is shown only if it saves more than altGainMin
     altGainMin: 5,
-    delayWarnMin: 5, delayBadMin: 15   // καθυστέρηση: πράσινο έως 5, πορτοκαλί έως 15, μετά κόκκινο
+    delayWarnMin: 5, delayBadMin: 15   // καθυστέρηση: πράσινο έως 5, πορτοκαλί έως 15, μετά κόκκινο | delay: green up to 5, orange up to 15, then red
   },
 
-  // Θέμα: φωτεινό τη μέρα, σκούρο από τη δύση ως την ανατολή (ώρες από Open-Meteo)
+  // Θέμα: φωτεινό τη μέρα, σκούρο από τη δύση ως την ανατολή (ώρες από Open-Meteo) | Theme: light by day, dark from sunset to sunrise (times from Open-Meteo)
   THEME: { auto: true, fallbackDay: ["07:00", "18:00"] },
-  // Εφαρμογή "Οθόνη σπιτιού" (kiosk-app). Στο Fully ή στον υπολογιστή αγνοούνται.
+  // Εφαρμογή "Οθόνη σπιτιού" (kiosk-app). Στο Fully ή στον υπολογιστή αγνοούνται. | The home screen kiosk app (kiosk-app). Ignored in Fully or on a computer.
   KIOSK: {
-    returnMin: 10,           // όταν ανοίγεις εφαρμογή από το dashboard, επιστροφή μετά από τόσα λεπτά (0 = ποτέ)
-    brightnessDay: -1,       // φωτεινότητα μέρας: -1 = όπως τη ρύθμισες στο Android, αλλιώς 0.01 έως 1
-    brightnessNight: 0.08,   // στη νυχτερινή οθόνη (ώρες από το NIGHT)
-    brightnessAwake: 0.5,    // τη νύχτα, όταν την ξυπνάς με άγγιγμα
-    batteryHotC: 45,         // ειδοποίηση στο Telegram αν η μπαταρία φτάσει τόσους βαθμούς
-    batteryCoolC: 40,        // και ξανά όταν πέσει κάτω από αυτούς
-    healthEveryMin: 5,       // κάθε πόσο ελέγχεται η θερμοκρασία
-    shotQuality: 80,         // ποιότητα του screenshot (JPEG, 30 έως 95)
-    wifiRestartMin: 5,       // φύλακας Wi-Fi: επανεκκίνηση του Wi-Fi μετά από τόσα λεπτά χωρίς σύνδεση (0 = ποτέ)
-    cameraFacing: "front",   // "front" (προς το δωμάτιο) ή "back"
-    videoSec: 10,            // διάρκεια βίντεο από το Telegram (2 έως 30)
-    reportErrors: true,      // αναφορά σφαλμάτων στο Telegram
-    reportDownMin: 60,       // ειδοποίηση αν μια πηγή (ΟΑΣΑ, καιρός...) δεν απαντά τόσα λεπτά
-    quietAtNight: true       // τη νύχτα οι αναφορές έρχονται χωρίς ήχο ειδοποίησης
+    returnMin: 10,           // όταν ανοίγεις εφαρμογή από το dashboard, επιστροφή μετά από τόσα λεπτά (0 = ποτέ) | when you open an app from the dashboard, return after this many minutes (0 = never)
+    brightnessDay: -1,       // φωτεινότητα μέρας: -1 = όπως τη ρύθμισες στο Android, αλλιώς 0.01 έως 1 | day brightness: -1 = as set in Android, otherwise 0.01 to 1
+    brightnessNight: 0.08,   // στη νυχτερινή οθόνη (ώρες από το NIGHT) | on the night screen (hours from NIGHT)
+    brightnessAwake: 0.5,    // τη νύχτα, όταν την ξυπνάς με άγγιγμα | at night, when you wake it with a touch
+    batteryHotC: 45,         // ειδοποίηση στο Telegram αν η μπαταρία φτάσει τόσους βαθμούς | Telegram alert if the battery reaches this many degrees
+    batteryCoolC: 40,        // και ξανά όταν πέσει κάτω από αυτούς | and again when it drops below this
+    healthEveryMin: 5,       // κάθε πόσο ελέγχεται η θερμοκρασία | how often the temperature is checked
+    shotQuality: 80,         // ποιότητα του screenshot (JPEG, 30 έως 95) | screenshot quality (JPEG, 30 to 95)
+    wifiRestartMin: 5,       // φύλακας Wi-Fi: επανεκκίνηση του Wi-Fi μετά από τόσα λεπτά χωρίς σύνδεση (0 = ποτέ) | Wi-Fi watchdog: restart Wi-Fi after this many minutes offline (0 = never)
+    cameraFacing: "front",   // "front" (προς το δωμάτιο) ή "back" | "front" (towards the room) or "back"
+    videoSec: 10,            // διάρκεια βίντεο από το Telegram (2 έως 30) | length of a video requested from Telegram (2 to 30)
+    reportErrors: true,      // αναφορά σφαλμάτων στο Telegram | error reports to Telegram
+    reportDownMin: 60,       // ειδοποίηση αν μια πηγή (ΟΑΣΑ, καιρός...) δεν απαντά τόσα λεπτά | alert if a source (OASA, weather...) does not respond for this many minutes
+    quietAtNight: true       // τη νύχτα οι αναφορές έρχονται χωρίς ήχο ειδοποίησης | at night, reports arrive without a notification sound
   },
-  // Χρονόμετρο (dashboard-timer.js): κουμπί ⏱ πάνω δεξιά. Αντίστροφη μέτρηση και χρονόμετρο με γύρους.
-  // ringSec: πόσα δευτερόλεπτα χτυπάει στο τέλος (σταματά νωρίτερα με ένα άγγιγμα). flash: η οθόνη αναβοσβήνει απαλά.
-  // telegram: true = μήνυμα «⏱ Τέλος» και όταν το ξεκίνησες από την οθόνη (όταν ξεκινά από το Telegram, στέλνει πάντα)
+  // Χρονόμετρο (dashboard-timer.js): κουμπί ⏱ πάνω δεξιά. Αντίστροφη μέτρηση και χρονόμετρο με γύρους. | Timer (dashboard-timer.js): ⏱ button top right. Countdown and stopwatch with laps.
+  // ringSec: πόσα δευτερόλεπτα χτυπάει στο τέλος (σταματά νωρίτερα με ένα άγγιγμα). flash: η οθόνη αναβοσβήνει απαλά. | ringSec: how many seconds it rings at the end (a touch stops it sooner). flash: the screen flashes gently.
+  // telegram: true = μήνυμα «⏱ Τέλος» και όταν το ξεκίνησες από την οθόνη (όταν ξεκινά από το Telegram, στέλνει πάντα) | telegram: true = also send "⏱ Done" when started from the screen (if started from Telegram, it always sends)
   TIMER: { presets: [1, 3, 5, 10, 15, 30], ringSec: 30, volume: 0.5, flash: true, telegram: false },
-  // Συνομιλία με το Gemini στο Telegram (dashboard-ai.js). Κλειδί: GEMINI_KEY στο dashboard-secrets.js.
-  // model: κενό = το νεότερο "flash" της Google. memoryMin: πόσα λεπτά θυμάται τη συζήτηση.
-  // telegram: false = στο Telegram μόνο εντολές, χωρίς AI (για να μην ξοδεύονται tokens)
+  // Συνομιλία με το Gemini στο Telegram (dashboard-ai.js). Κλειδί: GEMINI_KEY στο dashboard-secrets.js. | Gemini chat in Telegram (dashboard-ai.js). Key: GEMINI_KEY in dashboard-secrets.js.
+  // model: κενό = το νεότερο "flash" της Google. memoryMin: πόσα λεπτά θυμάται τη συζήτηση. | model: empty = Google's newest "flash". memoryMin: how many minutes it remembers the conversation.
+  // telegram: false = στο Telegram μόνο εντολές, χωρίς AI (για να μην ξοδεύονται tokens) | telegram: false = commands only in Telegram, no AI (so no tokens are spent)
   AI: { enabled: true, telegram: false, model: "", memoryMin: 30, historyMax: 12, screenChars: 6000 },
-  // Ενημέρωση από απόσταση (Telegram "update"): από ποιο repo του GitHub. Το repo μπαίνει στο dashboard-config.js.
+  // Ενημέρωση από απόσταση (Telegram "update"): από ποιο repo του GitHub. Το repo μπαίνει στο dashboard-config.js. | Remote update (Telegram "update"): from which GitHub repo. The repo is set in dashboard-config.js.
   UPDATE: { repo: (window.LOCAL && LOCAL.UPDATE_REPO) || "", branch: "main", path: "dashboard" },
 
-  // Στάσεις ΟΑΣΑ: ο κωδικός στάσης (StopCode) φαίνεται στην εφαρμογή OASA Telematics
-  // ή στο telematics.oasa.gr. Μπορείς να βάλεις πάνω από μία.
-  // lines: προαιρετικό φίλτρο γραμμών, π.χ. ["304","305"]. Κενό = όλες.
+  // Στάσεις ΟΑΣΑ: ο κωδικός στάσης (StopCode) φαίνεται στην εφαρμογή OASA Telematics | OASA stops: the stop code (StopCode) is shown in the OASA Telematics app
+  // ή στο telematics.oasa.gr. Μπορείς να βάλεις πάνω από μία. | or at telematics.oasa.gr. You can add more than one.
+  // lines: προαιρετικό φίλτρο γραμμών, π.χ. ["304","305"]. Κενό = όλες. | lines: optional line filter, e.g. ["304","305"]. Empty = all.
   OASA_STOPS: [
-    { code: "790038", label: "Προς Αθήνα", lines: [], daily: 2 },   // daily: έως πόσες αφίξεις στην απλή λειτουργία
-    { code: "790026", label: "Προς Αρτέμιδα", lines: [], daily: 2 }
+    { code: "790038", label: _t("Προς Αθήνα"), lines: [], daily: 2 },   // daily: έως πόσες αφίξεις στην απλή λειτουργία | daily: maximum arrivals in daily mode
+    { code: "790026", label: _t("Προς Αρτέμιδα"), lines: [], daily: 2 }
   ],
   OASA_API: "https://telematics.oasa.gr/api/",
 
-  // Διαδρομή: διεύθυνση ή συντεταγμένες γραφείου
-  WORK: { label: "Γραφείο", address: "", lat: null, lon: null },
+  // Διαδρομή: διεύθυνση ή συντεταγμένες γραφείου | Commute: office address or coordinates
+  WORK: { label: _t("Γραφείο"), address: "", lat: null, lon: null },
 
-  // Ειδήσεις (RSS)
+  // Ειδήσεις (RSS) | News (RSS)
   NEWS: {
     greek: [
-      { name: "ΕΡΤnews", url: "https://www.ertnews.gr/feed/" },
+      { name: _t("ΕΡΤnews"), url: "https://www.ertnews.gr/feed/" },
       { name: "in.gr",   url: "https://www.in.gr/feed/" }
     ],
     world: [
       { name: "BBC",      url: "https://feeds.bbci.co.uk/news/world/rss.xml" },
       { name: "Guardian", url: "https://www.theguardian.com/world/rss" }
     ],
-    perSection: 12   // με scroll φαίνονται όλοι
+    perSection: 12   // με scroll φαίνονται όλοι | all are visible by scrolling
   },
 
-  // VPN: η σελίδα βλέπει τη δημόσια IP σου. Αν ο πάροχος (ISP) ΔΕΝ ταιριάζει με τον
-  // οικιακό σου, θεωρεί ότι το VPN είναι ενεργό. Γράψε λέξεις που υπάρχουν στο όνομα του ISP σου.
+  // VPN: η σελίδα βλέπει τη δημόσια IP σου. Αν ο πάροχος (ISP) ΔΕΝ ταιριάζει με τον | VPN: the page sees your public IP. If the provider (ISP) does NOT match your
+  // οικιακό σου, θεωρεί ότι το VPN είναι ενεργό. Γράψε λέξεις που υπάρχουν στο όνομα του ISP σου. | home one, it assumes the VPN is on. Enter words that appear in your ISP's name.
   VPN: {
-    homeIspKeywords: [],   // λέξεις από το όνομα του οικιακού σου παρόχου, π.χ. ["Cosmote"]
+    homeIspKeywords: [],   // λέξεις από το όνομα του οικιακού σου παρόχου, π.χ. ["Cosmote"] | words from your home provider's name, e.g. ["Cosmote"]
     appPackage: "com.nordvpn.android"          // NordVPN
   },
 
-  // Pi-hole v6: άφησε url κενό μέχρι να στηθεί ο server.
-  // Παράδειγμα: url: "http://192.168.1.50", password: "app password από τις ρυθμίσεις Pi-hole"
+  // Pi-hole v6: άφησε url κενό μέχρι να στηθεί ο server. | Pi-hole v6: leave url empty until the server is set up.
+  // Παράδειγμα: url: "http://192.168.1.50", password: "app password από τις ρυθμίσεις Pi-hole" | Example: url: "http://192.168.1.50", password: "app password from the Pi-hole settings"
   PIHOLE: { url: "", password: "" },
 
-  // Δημόσιοι CORS proxies για πηγές που δεν επιτρέπουν απευθείας πρόσβαση (ΟΑΣΑ, RSS).
-  // Όταν μπει το Raspberry Pi, εδώ θα μπει ο δικός σου proxy.
+  // Δημόσιοι CORS proxies για πηγές που δεν επιτρέπουν απευθείας πρόσβαση (ΟΑΣΑ, RSS). | Public CORS proxies for sources that do not allow direct access (OASA, RSS).
+  // Όταν μπει το Raspberry Pi, εδώ θα μπει ο δικός σου proxy. | Once a Raspberry Pi is in place, your own proxy goes here.
   PROXIES: [
     "https://api.allorigins.win/raw?url=",
     "https://api.codetabs.com/v1/proxy?quest="
   ],
 
-  // Συχνότητα ανανέωσης (δευτερόλεπτα)
+  // Συχνότητα ανανέωσης (δευτερόλεπτα) | Refresh intervals (seconds)
   REFRESH: { weather: 900, news: 900, vpn: 300, pihole: 60, bus: 30, reloadPageHours: 6 }
 };
-// Οι προσωπικές τιμές από το dashboard-config.js (αν υπάρχει) αντικαθιστούν τις παραπάνω
+// Οι προσωπικές τιμές από το dashboard-config.js (αν υπάρχει) αντικαθιστούν τις παραπάνω | Personal values from dashboard-config.js (if present) replace those above
 if(window.LOCAL && LOCAL.CONFIG){ for(var _k in LOCAL.CONFIG) CONFIG[_k] = LOCAL.CONFIG[_k]; }
 
 /* =====================================================================
-   Βοηθητικά
+   Helpers
    ===================================================================== */
 var DEMO = /[?&]demo=1/.test(location.search);
 var $ = function(id){ return document.getElementById(id); };
-var STATUS = {};   // κατάσταση πηγών για την κάρτα Σύστημα
+var STATUS = {};   // source status for the System card
 var BOOT = Date.now();
-var DAYS = ["Κυριακή","Δευτέρα","Τρίτη","Τετάρτη","Πέμπτη","Παρασκευή","Σάββατο"];
-var DAYS_S = ["Κυρ","Δευ","Τρί","Τετ","Πέμ","Παρ","Σάβ"];
-var MONTHS_G = ["Ιανουαρίου","Φεβρουαρίου","Μαρτίου","Απριλίου","Μαΐου","Ιουνίου","Ιουλίου","Αυγούστου","Σεπτεμβρίου","Οκτωβρίου","Νοεμβρίου","Δεκεμβρίου"];
+var DAYS = [_t("Κυριακή"),_t("Δευτέρα"),_t("Τρίτη"),_t("Τετάρτη"),_t("Πέμπτη"),_t("Παρασκευή"),_t("Σάββατο")];
+var DAYS_S = [_t("Κυρ"),_t("Δευ"),_t("Τρί"),_t("Τετ"),_t("Πέμ"),_t("Παρ"),_t("Σάβ")];
+var MONTHS_G = [_t("Ιανουαρίου"),_t("Φεβρουαρίου"),_t("Μαρτίου"),_t("Απριλίου"),_t("Μαΐου"),_t("Ιουνίου"),_t("Ιουλίου"),_t("Αυγούστου"),_t("Σεπτεμβρίου"),_t("Οκτωβρίου"),_t("Νοεμβρίου"),_t("Δεκεμβρίου")];
 
 function esc(s){ return String(s == null ? "" : s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];}); }
 function pad(n){ return (n<10?"0":"")+n; }
@@ -712,10 +733,10 @@ function inWindow(from,to,d){
 function ago(ts){
   if(!ts) return "";
   var s=Math.round((Date.now()-ts)/1000);
-  if(s<60) return "τώρα";
+  if(s<60) return _t("τώρα");
   if(s<3600) return Math.round(s/60)+"′";
-  if(s<86400) return Math.round(s/3600)+" ώρ.";
-  return Math.round(s/86400)+" ημ.";
+  if(s<86400) return Math.round(s/3600)+_t(" ώρ.");
+  return Math.round(s/86400)+_t(" ημ.");
 }
 function store(k,v){ try{ localStorage.setItem("hcc_"+k, JSON.stringify({t:Date.now(),v:v})); }catch(e){} }
 function load(k){ try{ var o=JSON.parse(localStorage.getItem("hcc_"+k)); return o||null; }catch(e){ return null; } }
@@ -730,7 +751,7 @@ function fetchT(url, opts, ms){
   return fetch(url, opts).then(function(r){ clearTimeout(timer); if(!r.ok) throw new Error("HTTP "+r.status); return r; },
                                function(e){ clearTimeout(timer); throw e; });
 }
-// Δοκιμάζει απευθείας και μετά μέσω των proxies. Θυμάται αν ένας host θέλει proxy.
+// Tries directly, then through the proxies. Remembers whether a host needs a proxy.
 var NEEDS_PROXY = {};
 function fetchText(url){
   var host = url.split("/")[2];
@@ -739,7 +760,7 @@ function fetchText(url){
   CONFIG.PROXIES.forEach(function(p){ tries.push(p+encodeURIComponent(url)); });
   var i=0;
   function next(){
-    if(i>=tries.length) return Promise.reject(new Error("όλες οι διαδρομές απέτυχαν"));
+    if(i>=tries.length) return Promise.reject(new Error(_t("όλες οι διαδρομές απέτυχαν")));
     var u=tries[i++];
     return fetchT(u).then(function(r){ return r.text(); }).catch(function(e){
       if(u===url) NEEDS_PROXY[host]=true;
@@ -751,7 +772,7 @@ function fetchText(url){
 function fetchJSON(url){ return fetchText(url).then(function(t){ return JSON.parse(t); }); }
 
 /* =====================================================================
-   Ρολόι, χαιρετισμός, λειτουργίες
+   Clock, greeting, modes
    ===================================================================== */
 var manualMode = null, manualUntil = 0;
 function inCommute(d){
@@ -763,7 +784,7 @@ function autoMode(d){
   return (CONFIG.MORNING.days.indexOf(d.getDay())>=0 && inWindow(CONFIG.MORNING.from, CONFIG.MORNING.to, d)) ? "morning" : "daily";
 }
 function currentMode(){
-  // η πρωινή γραφείου δεν αλλάζει με το κουμπί (το κουμπί κρύβεται). ?mode=commute μόνο για δοκιμή.
+  // the office morning cannot be changed with the button (the button is hidden). ?mode=commute is for testing only.
   if(manualMode==="commute" && Date.now()<manualUntil) return manualMode;
   if(inCommute()){ manualMode=null; return "commute"; }
   if(manualMode && Date.now()<manualUntil) return manualMode;
@@ -778,51 +799,51 @@ function applyMode(){
     var wasMorning = /morning/.test(document.body.className);
     document.body.className=cls;
     if(want==="morning" && !wasMorning){ loadBus(); }
-    if(want==="commute" && window.setScreen) setScreen(0);   // μία οθόνη: πάντα η κύρια
+    if(want==="commute" && window.setScreen) setScreen(0);   // one screen: always the main one
   }
   $("mode-ico").textContent = want==="morning" ? "🌅" : "☀️";
-  $("mode-txt").textContent = (want==="morning" ? "Πρωινή" : "Ημερήσια") + (manualMode ? " · χειροκίνητα" : "");
+  $("mode-txt").textContent = (want==="morning" ? _t("Πρωινή") : _t("Ημερήσια")) + (manualMode ? _t(" · χειροκίνητα") : "");
 }
 $("mode-btn").addEventListener("click", function(){
   var m=currentMode();
   manualMode = m==="morning" ? "daily" : "morning";
   manualUntil = Date.now()+60*60*1000;
   applyMode();
-  toast("Λειτουργία για 1 ώρα, μετά επιστρέφει αυτόματα");
+  toast(_t("Λειτουργία για 1 ώρα, μετά επιστρέφει αυτόματα"));
 });
 
 function tick(){
   var d=new Date(), h=d.getHours();
   $("clock").textContent=hm(d);
-  var g = h<5 ? "Καληνύχτα" : h<13 ? "Καλημέρα" : h<20 ? "Καλησπέρα" : "Καληνύχτα";
+  var g = h<5 ? _t("Καληνύχτα") : h<13 ? _t("Καλημέρα") : h<20 ? _t("Καλησπέρα") : _t("Καληνύχτα");
   $("greet").textContent = g + (CONFIG.NAME ? ", "+CONFIG.NAME : "");
   $("date").textContent = DAYS[d.getDay()]+" "+d.getDate()+" "+MONTHS_G[d.getMonth()]+" "+d.getFullYear();
   applyMode();
   var on = navigator.onLine !== false;
   $("net-dot").className = "dot "+(on?"ok":"bad");
-  // συνδεδεμένο: μόνο πράσινη κουκκίδα. Χωρίς σύνδεση: κόκκινο δαχτυλίδι και κείμενο, για να φαίνεται
-  $("net-txt").textContent = on ? "" : "Χωρίς σύνδεση";
+  // online: just a green dot. Offline: red ring and text, so that it stands out
+  $("net-txt").textContent = on ? "" : _t("Χωρίς σύνδεση");
   $("net-pill").classList.toggle("dot-only", on);
-  $("net-pill").setAttribute("aria-label", on ? "Συνδεδεμένο στο ίντερνετ" : "Χωρίς σύνδεση");
+  $("net-pill").setAttribute("aria-label", on ? _t("Συνδεδεμένο στο ίντερνετ") : _t("Χωρίς σύνδεση"));
 }
 
 /* =====================================================================
-   Καιρός (Open-Meteo, δωρεάν, χωρίς κλειδί)
+   Weather (Open-Meteo, free, no key)
    ===================================================================== */
 var WMO = {
-  0:["Αίθριος","☀️","🌙"],1:["Κυρίως αίθριος","🌤️","🌙"],2:["Λίγα σύννεφα","⛅","☁️"],3:["Συννεφιά","☁️","☁️"],
-  45:["Ομίχλη","🌫️"],48:["Παγωμένη ομίχλη","🌫️"],
-  51:["Ψιχάλα","🌦️"],53:["Ψιχάλα","🌦️"],55:["Πυκνή ψιχάλα","🌧️"],56:["Παγωμένη ψιχάλα","🌧️"],57:["Παγωμένη ψιχάλα","🌧️"],
-  61:["Ασθενής βροχή","🌦️"],63:["Βροχή","🌧️"],65:["Δυνατή βροχή","🌧️"],66:["Παγωμένη βροχή","🌧️"],67:["Παγωμένη βροχή","🌧️"],
-  71:["Ασθενές χιόνι","🌨️"],73:["Χιόνι","🌨️"],75:["Πυκνό χιόνι","❄️"],77:["Χιονόνερο","🌨️"],
-  80:["Μπόρες","🌦️"],81:["Μπόρες","🌧️"],82:["Ισχυρές μπόρες","⛈️"],85:["Χιονόπτωση","🌨️"],86:["Χιονόπτωση","❄️"],
-  95:["Καταιγίδα","⛈️"],96:["Καταιγίδα με χαλάζι","⛈️"],99:["Καταιγίδα με χαλάζι","⛈️"]
+  0:[_t("Αίθριος"),"☀️","🌙"],1:[_t("Κυρίως αίθριος"),"🌤️","🌙"],2:[_t("Λίγα σύννεφα"),"⛅","☁️"],3:[_t("Συννεφιά"),"☁️","☁️"],
+  45:[_t("Ομίχλη"),"🌫️"],48:[_t("Παγωμένη ομίχλη"),"🌫️"],
+  51:[_t("Ψιχάλα"),"🌦️"],53:[_t("Ψιχάλα"),"🌦️"],55:[_t("Πυκνή ψιχάλα"),"🌧️"],56:[_t("Παγωμένη ψιχάλα"),"🌧️"],57:[_t("Παγωμένη ψιχάλα"),"🌧️"],
+  61:[_t("Ασθενής βροχή"),"🌦️"],63:[_t("Βροχή"),"🌧️"],65:[_t("Δυνατή βροχή"),"🌧️"],66:[_t("Παγωμένη βροχή"),"🌧️"],67:[_t("Παγωμένη βροχή"),"🌧️"],
+  71:[_t("Ασθενές χιόνι"),"🌨️"],73:[_t("Χιόνι"),"🌨️"],75:[_t("Πυκνό χιόνι"),"❄️"],77:[_t("Χιονόνερο"),"🌨️"],
+  80:[_t("Μπόρες"),"🌦️"],81:[_t("Μπόρες"),"🌧️"],82:[_t("Ισχυρές μπόρες"),"⛈️"],85:[_t("Χιονόπτωση"),"🌨️"],86:[_t("Χιονόπτωση"),"❄️"],
+  95:[_t("Καταιγίδα"),"⛈️"],96:[_t("Καταιγίδα με χαλάζι"),"⛈️"],99:[_t("Καταιγίδα με χαλάζι"),"⛈️"]
 };
 function wInfo(code, isDay){
   var w = WMO[code] || ["","🌡️"];
   return { text:w[0], icon: (isDay===0 && w[2]) ? w[2] : w[1] };
 }
-function windDir(deg){ var d=["Β","ΒΑ","Α","ΝΑ","Ν","ΝΔ","Δ","ΒΔ"]; return d[Math.round(deg/45)%8]; }
+function windDir(deg){ var d=[_t("Β"),_t("ΒΑ"),_t("Α"),_t("ΝΑ"),_t("Ν"),_t("ΝΔ"),_t("Δ"),_t("ΒΔ")]; return d[Math.round(deg/45)%8]; }
 function bft(kmh){ var t=[1,6,12,20,29,39,50,62,75,89,103,118]; for(var i=0;i<t.length;i++) if(kmh<t[i]) return i; return 12; }
 
 function loadWeather(){
@@ -834,18 +855,18 @@ function loadWeather(){
     "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset"+
     "&timezone=Europe%2FAthens&forecast_days=5";
   fetchT(url).then(function(r){return r.json();}).then(function(j){
-    store("weather", j); renderWeather(j); mark("Καιρός", true);
+    store("weather", j); renderWeather(j); mark(_t("Καιρός"), true);
   }).catch(function(e){
     var c=load("weather"); if(c) renderWeather(c.v, true);
-    else $("w-body").innerHTML='<div class="err">Δεν φορτώθηκε ο καιρός. Νέα προσπάθεια σε λίγο.</div>';
-    mark("Καιρός", false, e.message); setTimeout(loadWeather, 60000);
+    else $("w-body").innerHTML=_t('<div class="err">Δεν φορτώθηκε ο καιρός. Νέα προσπάθεια σε λίγο.</div>');
+    mark(_t("Καιρός"), false, e.message); setTimeout(loadWeather, 60000);
   });
 }
 function renderWeather(j, stale){
-  $("w-loc").textContent = CONFIG.LOCATION.name + (stale?" · παλιά δεδομένα":"");
+  $("w-loc").textContent = CONFIG.LOCATION.name + (stale?_t(" · παλιά δεδομένα"):"");
   var c=j.current, wi=wInfo(c.weather_code, c.is_day);
   var now=new Date();
-  // επόμενες 8 ώρες
+  // next 8 hours
   var H=j.hourly, start=0;
   for(var i=0;i<H.time.length;i++){ if(new Date(H.time[i])>now - 3600000){ start=i; break; } }
   var hours="", maxRain=0, maxRainAt="";
@@ -858,24 +879,24 @@ function renderWeather(j, stale){
   var D=j.daily, days="";
   for(var d=0; d<D.time.length && d<5; d++){
     var dd=new Date(D.time[d]+"T12:00:00"), dwi=wInfo(D.weather_code[d],1);
-    days+='<div class="w-d"><span class="n">'+(d===0?"Σήμερα":DAYS_S[dd.getDay()])+'</span><span>'+dwi.icon+'</span>'+
+    days+='<div class="w-d"><span class="n">'+(d===0?_t("Σήμερα"):DAYS_S[dd.getDay()])+'</span><span>'+dwi.icon+'</span>'+
       '<span class="mm"><b>'+Math.round(D.temperature_2m_max[d])+'°</b> <span class="muted">/ '+Math.round(D.temperature_2m_min[d])+'°</span></span>'+
       '<span class="r">☔ '+(D.precipitation_probability_max[d]||0)+'%</span></div>';
   }
-  // έξυπνη συμβουλή
+  // smart tip
   var tip="", tipCls="w-tip";
-  if(maxRain>=50) tip="☔ Πιθανότητα βροχής "+maxRain+"% γύρω στις "+maxRainAt+". Πάρε ομπρέλα.";
-  else if(maxRain>=25) tip="🌂 Μικρή πιθανότητα βροχής ("+maxRain+"%) τις επόμενες ώρες.";
-  else if(c.apparent_temperature<=7) { tip="🧥 Κρύο: αίσθηση "+Math.round(c.apparent_temperature)+"°. Ντύσου ζεστά."; }
-  else if(c.apparent_temperature>=33) { tip="🥵 Ζέστη: αίσθηση "+Math.round(c.apparent_temperature)+"°. Νερό μαζί σου."; tipCls+=" warm"; }
+  if(maxRain>=50) tip=_t("☔ Πιθανότητα βροχής ")+maxRain+_t("% γύρω στις ")+maxRainAt+_t(". Πάρε ομπρέλα.");
+  else if(maxRain>=25) tip=_t("🌂 Μικρή πιθανότητα βροχής (")+maxRain+_t("%) τις επόμενες ώρες.");
+  else if(c.apparent_temperature<=7) { tip=_t("🧥 Κρύο: αίσθηση ")+Math.round(c.apparent_temperature)+_t("°. Ντύσου ζεστά."); }
+  else if(c.apparent_temperature>=33) { tip=_t("🥵 Ζέστη: αίσθηση ")+Math.round(c.apparent_temperature)+_t("°. Νερό μαζί σου."); tipCls+=" warm"; }
   var sr=new Date(D.sunrise[0]), ss=new Date(D.sunset[0]);
   $("w-body").innerHTML =
     '<div class="w-now"><div class="w-ico">'+wi.icon+'</div><div><div class="w-temp">'+Math.round(c.temperature_2m)+'°</div></div>'+
-    '<div style="margin-left:6px"><div class="w-desc">'+esc(wi.text)+'</div><div class="w-feels">Αίσθηση '+Math.round(c.apparent_temperature)+'°</div></div></div>'+
+    '<div style="margin-left:6px"><div class="w-desc">'+esc(wi.text)+_t('</div><div class="w-feels">Αίσθηση ')+Math.round(c.apparent_temperature)+'°</div></div></div>'+
     '<div class="w-stats">'+
-      '<div class="w-stat"><b>'+Math.round(c.relative_humidity_2m)+'%</b><span>Υγρασία</span></div>'+
-      '<div class="w-stat"><b>'+bft(c.wind_speed_10m)+' Bf '+windDir(c.wind_direction_10m)+'</b><span>Άνεμος</span></div>'+
-      '<div class="w-stat"><b>'+(c.precipitation||0).toFixed(1)+' mm</b><span>Βροχή τώρα</span></div>'+
+      '<div class="w-stat"><b>'+Math.round(c.relative_humidity_2m)+_t('%</b><span>Υγρασία</span></div>')+
+      '<div class="w-stat"><b>'+bft(c.wind_speed_10m)+' Bf '+windDir(c.wind_direction_10m)+_t('</b><span>Άνεμος</span></div>')+
+      '<div class="w-stat"><b>'+(c.precipitation||0).toFixed(1)+_t(' mm</b><span>Βροχή τώρα</span></div>')+
     '</div>'+
     (tip?'<div class="'+tipCls+'">'+tip+'</div>':'')+
     '<div class="w-hours">'+hours+'</div>'+
@@ -884,7 +905,7 @@ function renderWeather(j, stale){
 }
 
 /* =====================================================================
-   Ειδήσεις (RSS μέσω rss2json, με εφεδρεία τους proxies)
+   News (RSS via rss2json, with the proxies as fallback)
    ===================================================================== */
 function parseRSS(xml, src){
   var doc=new DOMParser().parseFromString(xml,"text/xml"), out=[];
@@ -916,35 +937,35 @@ function mergeFeeds(list){
 function loadNews(){
   if(DEMO){ renderNews(demoNews()); return; }
   Promise.all([mergeFeeds(CONFIG.NEWS.greek), mergeFeeds(CONFIG.NEWS.world)]).then(function(r){
-    if(!r[0].length && !r[1].length) throw new Error("καμία πηγή");
-    var data={gr:r[0], world:r[1]}; store("news",data); renderNews(data); mark("Ειδήσεις", true);
+    if(!r[0].length && !r[1].length) throw new Error(_t("καμία πηγή"));
+    var data={gr:r[0], world:r[1]}; store("news",data); renderNews(data); mark(_t("Ειδήσεις"), true);
   }).catch(function(e){
     var c=load("news"); if(c) renderNews(c.v, true);
-    else $("n-body").innerHTML='<div class="err">Δεν φορτώθηκαν ειδήσεις. Νέα προσπάθεια σε λίγο.</div>';
-    mark("Ειδήσεις", false, e.message); setTimeout(loadNews, 90000);
+    else $("n-body").innerHTML=_t('<div class="err">Δεν φορτώθηκαν ειδήσεις. Νέα προσπάθεια σε λίγο.</div>');
+    mark(_t("Ειδήσεις"), false, e.message); setTimeout(loadNews, 90000);
   });
 }
 var newsData=null;
 function renderNews(d, stale){
   newsData=d;
-  $("n-upd").textContent = stale ? "παλιά δεδομένα" : "ενημ. "+hm(new Date());
+  $("n-upd").textContent = stale ? _t("παλιά δεδομένα") : _t("ενημ. ")+hm(new Date());
   drawNews();
 }
 function drawNews(){
   if(!newsData) return;
   var morning = /morning/.test(document.body.className);
-  var n = CONFIG.NEWS.perSection;   // η στήλη κυλάει, οπότε ίδιο πλήθος σε όλες τις λειτουργίες
+  var n = CONFIG.NEWS.perSection;   // the column scrolls, so the count is the same in every mode
   function sec(title, arr, cnt){
     if(!arr || !arr.length) return "";
     return '<div class="n-sec"><h3>'+title+'</h3>'+arr.slice(0,cnt).map(function(x){
       return '<div class="n-item" data-title="'+esc(x.title)+'" data-link="'+esc(x.link||"")+'" data-src="'+esc(x.src)+'"><span class="n-t">'+esc(x.title)+'</span><div class="meta">'+esc(x.src)+(x.date?' · '+ago(x.date):'')+'</div></div>';
     }).join("")+'</div>';
   }
-  $("n-body").innerHTML = '<div class="n-fade">'+sec("🇬🇷 ΕΛΛΑΔΑ", newsData.gr, n)+sec("🌍 ΚΟΣΜΟΣ", newsData.world, n)+'</div>';
+  $("n-body").innerHTML = '<div class="n-fade">'+sec(_t("🇬🇷 ΕΛΛΑΔΑ"), newsData.gr, n)+sec(_t("🌍 ΚΟΣΜΟΣ"), newsData.world, n)+'</div>';
 }
 
 /* =====================================================================
-   VPN (σύγκριση ISP της δημόσιας IP)
+   VPN (compares the ISP of the public IP)
    ===================================================================== */
 function loadVPN(){
   if(DEMO) return renderVPN({ip:"185.213.154.**", isp:"M247 Europe", country:"Netherlands", city:"Amsterdam"});
@@ -952,24 +973,24 @@ function loadVPN(){
     if(j.success===false) throw new Error(j.message||"ipwho");
     var c=j.connection||{};
     renderVPN({ip:j.ip, isp:c.isp||c.org||"", country:j.country, city:j.city});
-    mark("VPN έλεγχος", true);
+    mark(_t("VPN έλεγχος"), true);
   }).catch(function(){
     return fetchT("https://ipapi.co/json/").then(function(r){return r.json();}).then(function(j){
-      renderVPN({ip:j.ip, isp:j.org||"", country:j.country_name, city:j.city}); mark("VPN έλεγχος", true);
+      renderVPN({ip:j.ip, isp:j.org||"", country:j.country_name, city:j.city}); mark(_t("VPN έλεγχος"), true);
     });
   }).catch(function(e){
-    $("v-body").innerHTML='<div class="err">Δεν έγινε έλεγχος IP.</div>'+vpnButton();
-    mark("VPN έλεγχος", false, e.message); setTimeout(loadVPN, 60000);
+    $("v-body").innerHTML=_t('<div class="err">Δεν έγινε έλεγχος IP.</div>')+vpnButton();
+    mark(_t("VPN έλεγχος"), false, e.message); setTimeout(loadVPN, 60000);
   });
 }
-function vpnButton(){ return '<div style="margin-top:8px"><button class="btn" id="vpn-open" type="button">⚙️ Ρυθμίσεις VPN</button></div>'; }
+function vpnButton(){ return _t('<div style="margin-top:8px"><button class="btn" id="vpn-open" type="button">⚙️ Ρυθμίσεις VPN</button></div>'); }
 function renderVPN(v){
   var isp=(v.isp||"").toLowerCase();
   var home = CONFIG.VPN.homeIspKeywords.some(function(k){ return isp.indexOf(k.toLowerCase())>=0; });
   var on = !home && !!v.isp;
-  $("v-upd").textContent = "ενημ. "+hm(new Date());
+  $("v-upd").textContent = _t("ενημ. ")+hm(new Date());
   $("v-body").innerHTML =
-    '<div class="st-big"><span class="dot '+(on?"ok":"warn")+'"></span>'+(on?"Ενεργό":"Ανενεργό")+'</div>'+
+    '<div class="st-big"><span class="dot '+(on?"ok":"warn")+'"></span>'+(on?_t("Ενεργό"):_t("Ανενεργό"))+'</div>'+
     '<div class="kv">IP <b>'+esc(v.ip)+'</b><br>'+esc(v.isp)+' · '+esc(v.city?v.city+", ":"")+esc(v.country)+'</div>'+vpnButton();
 }
 document.addEventListener("click", function(e){
@@ -1002,8 +1023,8 @@ function loadPihole(){
   if(DEMO) return renderPihole({queries:{total:18432,blocked:3127,percent_blocked:16.97},gravity:{domains_being_blocked:142380},clients:{active:9}},{blocking:"enabled"});
   if(!CONFIG.PIHOLE.url){
     $("p-upd").textContent="";
-    $("p-body").innerHTML='<div class="st-big"><span class="dot"></span>Δεν έχει στηθεί</div>'+
-      '<div class="kv">Θα ενεργοποιηθεί όταν μπει το Raspberry Pi με Pi-hole. Συμπλήρωσε τότε το PIHOLE στο CONFIG.</div>';
+    $("p-body").innerHTML=_t('<div class="st-big"><span class="dot"></span>Δεν έχει στηθεί</div>')+
+      _t('<div class="kv">Θα ενεργοποιηθεί όταν μπει το Raspberry Pi με Pi-hole. Συμπλήρωσε τότε το PIHOLE στο CONFIG.</div>');
     return;
   }
   var go=function(){ return Promise.all([piGet("/api/stats/summary"), piGet("/api/dns/blocking")]); };
@@ -1011,49 +1032,49 @@ function loadPihole(){
     piSid=null; return piAuth().then(go);
   }).then(function(r){ renderPihole(r[0], r[1]); mark("Pi-hole", true); })
   .catch(function(e){
-    $("p-body").innerHTML='<div class="st-big"><span class="dot bad"></span>Χωρίς απόκριση</div><div class="kv">'+esc(CONFIG.PIHOLE.url)+'</div>';
+    $("p-body").innerHTML=_t('<div class="st-big"><span class="dot bad"></span>Χωρίς απόκριση</div><div class="kv">')+esc(CONFIG.PIHOLE.url)+'</div>';
     mark("Pi-hole", false, e.message);
   });
 }
 function renderPihole(s, b){
   var on = b && b.blocking==="enabled";
   var q=s.queries||{};
-  $("p-upd").textContent="ενημ. "+hm(new Date());
+  $("p-upd").textContent=_t("ενημ. ")+hm(new Date());
   $("p-body").innerHTML =
-    '<div class="st-big"><span class="dot '+(on?"ok":"bad")+'"></span>'+(on?"Προστασία ενεργή":"Απενεργοποιημένο")+'</div>'+
+    '<div class="st-big"><span class="dot '+(on?"ok":"bad")+'"></span>'+(on?_t("Προστασία ενεργή"):_t("Απενεργοποιημένο"))+'</div>'+
     '<div class="ph-grid">'+
-      '<div><b>'+(q.blocked||0).toLocaleString("el-GR")+'</b>μπλοκαρίστηκαν</div>'+
-      '<div><b>'+(q.percent_blocked||0).toFixed(1)+'%</b>των αιτημάτων</div>'+
-      '<div><b>'+(q.total||0).toLocaleString("el-GR")+'</b>αιτήματα σήμερα</div>'+
-      '<div><b>'+((s.clients&&s.clients.active)||0)+'</b>συσκευές</div>'+
+      '<div><b>'+(q.blocked||0).toLocaleString(LOCALE)+_t('</b>μπλοκαρίστηκαν</div>')+
+      '<div><b>'+(q.percent_blocked||0).toFixed(1)+_t('%</b>των αιτημάτων</div>')+
+      '<div><b>'+(q.total||0).toLocaleString(LOCALE)+_t('</b>αιτήματα σήμερα</div>')+
+      '<div><b>'+((s.clients&&s.clients.active)||0)+_t('</b>συσκευές</div>')+
     '</div>';
 }
 
 /* =====================================================================
-   ΟΑΣΑ Telematics
+   OASA Telematics
    ===================================================================== */
 var routeNames={}, stopNames={};
 function oasa(act,p1){ return fetchJSON(CONFIG.OASA_API+"?act="+act+"&p1="+encodeURIComponent(p1)); }
 function ensureStopInfo(code){
   if(routeNames[code]) return Promise.resolve();
   return Promise.all([
-    oasa("webRoutesForStop",code).catch(function(){return [];}),   // το getRoutesForStop καταργήθηκε από τον ΟΑΣΑ (11/2026)
+    oasa("webRoutesForStop",code).catch(function(){return [];}),   // OASA dropped getRoutesForStop (11/2026)
     oasa("getStopNameAndXY",code).catch(function(){return [];})
   ]).then(function(r){
-    var m={}; (r[0]||[]).forEach(function(x){ m[x.RouteCode]={line:x.LineID, descr:x.RouteDescr||x.LineDescr||""}; });
+    var m={}; (r[0]||[]).forEach(function(x){ m[x.RouteCode]={line:x.LineID, descr:(LANG==="en" && (x.RouteDescrEng||x.LineDescrEng))||x.RouteDescr||x.LineDescr||""}; });
     routeNames[code]=m;
-    if(r[1] && r[1][0]) stopNames[code]=r[1][0].stop_descr;
+    if(r[1] && r[1][0]) stopNames[code]=(LANG==="en" && r[1][0].stop_descr_matrix_eng)||r[1][0].stop_descr;
   });
 }
 var busTimer=null;
 function loadBus(){
-  if(!$("c-bus").offsetParent) return;   // μόνο όταν φαίνεται η κάρτα (πρωί: μεγάλη, μέρα: κάτω δεξιά)
+  if(!$("c-bus").offsetParent) return;   // only when the card is visible (morning: large, day: bottom right)
   if(DEMO) return renderBus([{label:CONFIG.OASA_STOPS[0].label, name:"", rows:[
-    {line:"304",descr:"ΤΕΡΜΑ - ΝΟΜΙΣΜΑΤΟΚΟΠΕΙΟ",min:4},{line:"305",descr:"ΤΕΡΜΑ - ΠΑΙΑΝΙΑ - Μ. ΠΑΛΛΗΝΗ",min:11},
-    {line:"316",descr:"ΤΕΡΜΑ - ΜΑΡΚΟΠΟΥΛΟ",min:18},{line:"304",descr:"ΤΕΡΜΑ - ΝΟΜΙΣΜΑΤΟΚΟΠΕΙΟ",min:27}]}]);
+    {line:"304",descr:_t("ΤΕΡΜΑ - ΝΟΜΙΣΜΑΤΟΚΟΠΕΙΟ"),min:4},{line:"305",descr:_t("ΤΕΡΜΑ - ΠΑΙΑΝΙΑ - Μ. ΠΑΛΛΗΝΗ"),min:11},
+    {line:"316",descr:_t("ΤΕΡΜΑ - ΜΑΡΚΟΠΟΥΛΟ"),min:18},{line:"304",descr:_t("ΤΕΡΜΑ - ΝΟΜΙΣΜΑΤΟΚΟΠΕΙΟ"),min:27}]}]);
   var stops=CONFIG.OASA_STOPS.filter(function(s){return s.code;});
   if(!stops.length){
-    $("b-body").innerHTML='<div class="b-empty">Δεν έχει οριστεί στάση.<br><span class="dim" style="font-size:14px">Βάλε τον κωδικό στάσης στο CONFIG → OASA_STOPS.</span></div>';
+    $("b-body").innerHTML=_t('<div class="b-empty">Δεν έχει οριστεί στάση.<br><span class="dim" style="font-size:14px">Βάλε τον κωδικό στάσης στο CONFIG → OASA_STOPS.</span></div>');
     return;
   }
   Promise.all(stops.map(function(s){
@@ -1065,16 +1086,16 @@ function loadBus(){
       rows.sort(function(a,b){return a.min-b.min;});
       return {label:s.label, name:stopNames[s.code]||"", rows:rows};
     });
-  })).then(function(res){ renderBus(res); mark("ΟΑΣΑ", true); })
+  })).then(function(res){ renderBus(res); mark(_t("ΟΑΣΑ"), true); })
   .catch(function(e){
-    $("b-body").innerHTML='<div class="err">Δεν φορτώθηκαν οι αφίξεις. Νέα προσπάθεια σε '+CONFIG.REFRESH.bus+'″.</div>';
-    mark("ΟΑΣΑ", false, e.message);
+    $("b-body").innerHTML=_t('<div class="err">Δεν φορτώθηκαν οι αφίξεις. Νέα προσπάθεια σε ')+CONFIG.REFRESH.bus+'″.</div>';
+    mark(_t("ΟΑΣΑ"), false, e.message);
   });
 }
 function renderBus(res){
-  $("b-upd").textContent="ενημ. "+hm(new Date());
-  // Απλή λειτουργία: συνολικά BUS_DAILY_TOTAL θέσεις. Κάθε στάση με τη σειρά παίρνει όσες αφίξεις έχει,
-  // έως το daily της. Π.χ. στάση Α 2 + στάση Β 1, ή αν η Α έχει μόνο 1, τότε 1 + 2.
+  $("b-upd").textContent=_t("ενημ. ")+hm(new Date());
+  // Daily mode: BUS_DAILY_TOTAL rows in total. Each stop in turn takes as many arrivals as it has,
+  // up to its daily value. E.g. stop A 2 + stop B 1, or if A has only 1, then 1 + 2.
   var BUS_DAILY_TOTAL = 3, alloc = [];
   $("b-body").innerHTML = res.map(function(s, i){
     var morning = /morning/.test(document.body.className), cfg = CONFIG.OASA_STOPS[i] || {};
@@ -1083,27 +1104,27 @@ function renderBus(res){
     alloc[i] = Math.min(per, Math.max(1, s.rows.length));
     var rows = s.rows.length ? s.rows.slice(0, per).map(function(r){
       return '<div class="b-row"><span class="b-line">'+esc(r.line)+'</span><span class="b-desc">'+esc(r.descr)+'</span>'+
-        '<span class="b-min'+(r.min<=5?" soon":"")+'">'+r.min+'<small> λεπ.</small></span></div>';
-    }).join("") : '<div class="b-empty">Δεν υπάρχουν προγραμματισμένες αφίξεις αυτή τη στιγμή.</div>';
+        '<span class="b-min'+(r.min<=5?" soon":"")+'">'+r.min+_t('<small> λεπ.</small></span></div>');
+    }).join("") : _t('<div class="b-empty">Δεν υπάρχουν προγραμματισμένες αφίξεις αυτή τη στιγμή.</div>');
     return '<div class="b-stop">📍 '+esc(s.label)+(s.name?' · '+esc(s.name):'')+'</div>'+rows;
   }).join('<div style="height:12px"></div>');
 }
 
 /* =====================================================================
-   Διαδρομή: μόνο ο χρόνος του TomTom (dashboard-traffic.js). Εκτός του παραθύρου
-   του CONFIG.TOMTOM η κάρτα κρύβεται (κλάση tr-off).
+   Commute: only the TomTom time (dashboard-traffic.js). Outside the
+   CONFIG.TOMTOM window the card is hidden (class tr-off).
    ===================================================================== */
 function renderRoute(){
   var W=CONFIG.WORK;
   if(!(W.lat && W.lon) && !DEMO){
-    $("r-body").innerHTML='<div class="r-dest muted">Δεν έχει οριστεί προορισμός.<br><span class="dim" style="font-size:14px">Συμπλήρωσε το CONFIG, WORK (lat, lon).</span></div>';
+    $("r-body").innerHTML=_t('<div class="r-dest muted">Δεν έχει οριστεί προορισμός.<br><span class="dim" style="font-size:14px">Συμπλήρωσε το CONFIG, WORK (lat, lon).</span></div>');
     return;
   }
   $("r-body").innerHTML = '<div id="r-traffic"></div>';
 }
 
 /* =====================================================================
-   Σύστημα
+   System
    ===================================================================== */
 var battery=null;
 if(navigator.getBattery){ navigator.getBattery().then(function(b){ battery=b; renderSystem();
@@ -1113,7 +1134,7 @@ function renderSystem(){
   var rows=[];
   if(battery){
     var lv=Math.round(battery.level*100);
-    rows.push('<div class="row"><span class="dot '+(lv>30||battery.charging?"ok":"warn")+'"></span>Μπαταρία '+lv+'%'+(battery.charging?" ⚡":"")+'<span></span></div>');
+    rows.push('<div class="row"><span class="dot '+(lv>30||battery.charging?"ok":"warn")+_t('"></span>Μπαταρία ')+lv+'%'+(battery.charging?" ⚡":"")+'<span></span></div>');
   }
   var keys=Object.keys(STATUS);
   keys.forEach(function(k){
@@ -1121,12 +1142,12 @@ function renderSystem(){
     rows.push('<div class="row"><span class="dot '+(s.ok?"ok":"bad")+'"></span>'+esc(k)+(!s.ok&&s.note?'<small>'+esc(s.note)+'</small>':'')+'<span>'+ago(s.t)+'</span></div>');
   });
   var up=Math.round((Date.now()-BOOT)/60000);
-  rows.push('<div class="row"><span class="dot"></span>Σε λειτουργία<span>'+(up<60?up+"′":Math.floor(up/60)+" ώρ. "+(up%60)+"′")+'</span></div>');
+  rows.push(_t('<div class="row"><span class="dot"></span>Σε λειτουργία<span>')+(up<60?up+"′":Math.floor(up/60)+_t(" ώρ. ")+(up%60)+"′")+'</span></div>');
   el.innerHTML='<div class="sys-list">'+rows.join("")+'</div>';
 }
 
 /* =====================================================================
-   Demo δεδομένα (για προεπισκόπηση με ?demo=1)
+   Demo data (for a preview with ?demo=1)
    ===================================================================== */
 function demoWeather(){
   var now=new Date(); now.setMinutes(0,0,0);
@@ -1142,12 +1163,12 @@ function demoWeather(){
 function demoNews(){
   var n=Date.now();
   return {gr:[
-    {title:"Νέο πρόγραμμα επιδότησης για ενεργειακή αναβάθμιση κατοικιών",src:"ΕΡΤnews",date:n-12*60000},
-    {title:"Βροχές και πτώση θερμοκρασίας το Σαββατοκύριακο στην Αττική",src:"in.gr",date:n-40*60000},
-    {title:"Επεκτείνεται το δίκτυο λεωφορειακών γραμμών στα Μεσόγεια",src:"ΕΡΤnews",date:n-95*60000},
-    {title:"Ρεκόρ συμμετοχής στον Αυθεντικό Μαραθώνιο της Αθήνας",src:"in.gr",date:n-3*3600000},
-    {title:"Σε δημόσια διαβούλευση το νέο σχέδιο για τις αστικές θερμικές νησίδες",src:"ΕΡΤnews",date:n-5*3600000},
-    {title:"Αυξημένη κίνηση στην Αττική Οδό λόγω έργων συντήρησης",src:"in.gr",date:n-6*3600000}],
+    {title:_t("Νέο πρόγραμμα επιδότησης για ενεργειακή αναβάθμιση κατοικιών"),src:_t("ΕΡΤnews"),date:n-12*60000},
+    {title:_t("Βροχές και πτώση θερμοκρασίας το Σαββατοκύριακο στην Αττική"),src:"in.gr",date:n-40*60000},
+    {title:_t("Επεκτείνεται το δίκτυο λεωφορειακών γραμμών στα Μεσόγεια"),src:_t("ΕΡΤnews"),date:n-95*60000},
+    {title:_t("Ρεκόρ συμμετοχής στον Αυθεντικό Μαραθώνιο της Αθήνας"),src:"in.gr",date:n-3*3600000},
+    {title:_t("Σε δημόσια διαβούλευση το νέο σχέδιο για τις αστικές θερμικές νησίδες"),src:_t("ΕΡΤnews"),date:n-5*3600000},
+    {title:_t("Αυξημένη κίνηση στην Αττική Οδό λόγω έργων συντήρησης"),src:"in.gr",date:n-6*3600000}],
     world:[
     {title:"EU ministers agree new targets for building renovation",src:"BBC",date:n-20*60000},
     {title:"Global climate talks enter final week with finance still unresolved",src:"Guardian",date:n-70*60000},
@@ -1158,13 +1179,14 @@ function demoNews(){
 }
 
 /* =====================================================================
-   Εκκίνηση και χρονοδιακόπτες
+   Start-up and timers
    ===================================================================== */
 (function start(){
   if(DEMO){
     var dm=location.search.match(/mode=(morning|daily|commute)/);
     if(dm){ manualMode=dm[1]; manualUntil=Date.now()+86400000; }
-    STATUS={"Καιρός":{ok:true,t:Date.now()-60000},"Ειδήσεις":{ok:true,t:Date.now()-120000},"VPN έλεγχος":{ok:true,t:Date.now()-60000},"ΟΑΣΑ":{ok:true,t:Date.now()-30000}};
+    STATUS={};
+    [[_t("Καιρός"),60],[_t("Ειδήσεις"),120],[_t("VPN έλεγχος"),60],[_t("ΟΑΣΑ"),30]].forEach(function(x){ STATUS[x[0]]={ok:true,t:Date.now()-x[1]*1000}; });
   }
   tick(); renderSystem(); renderRoute();
   loadWeather(); loadNews(); loadVPN(); loadPihole(); loadBus();
@@ -1175,11 +1197,11 @@ function demoNews(){
   setInterval(loadPihole, CONFIG.REFRESH.pihole*1000);
   setInterval(loadBus, CONFIG.REFRESH.bus*1000);
   setInterval(renderSystem, 60000);
-  // ξαναζωγραφίζει τις ειδήσεις όταν αλλάζει λειτουργία (λιγότερες στο πρωινό)
+  // redraws the news when the mode changes (fewer in the morning)
   var lastMode=document.body.className;
   setInterval(function(){ if(document.body.className!==lastMode){ lastMode=document.body.className; drawNews(); } }, 2000);
   $("mode-btn").addEventListener("click", function(){ setTimeout(drawNews,50); });
-  // πλήρες reload κάθε λίγες ώρες για να μένει "φρέσκο" στο παλιό tablet
+  // full reload every few hours to keep things fresh on an old tablet
   setTimeout(function(){ location.reload(); }, CONFIG.REFRESH.reloadPageHours*3600000);
   window.addEventListener("online", function(){ tick(); loadWeather(); loadNews(); loadVPN(); });
   window.addEventListener("offline", tick);
@@ -1189,20 +1211,20 @@ function demoNews(){
 
 <script>
 /* =====================================================================
-   Σπίτι (κουμπιά εφαρμογών) και Coffee corner (ξεχωριστό από το CONFIG)
+   Home (app buttons) and Coffee corner (separate from CONFIG)
    ===================================================================== */
-// Κάρτα Σπίτι: false = κρυμμένη (τα κουμπιά θέλουν ακόμα ρύθμιση στο Fully)
+// Home card: false = hidden (the buttons still need setting up in Fully)
 var HOME_ENABLED = false;
 if(!HOME_ENABLED) document.documentElement.className += " no-home";
-// pkg = όνομα πακέτου Android (το βρίσκεις με: adb shell pm list packages -3)
+// pkg = Android package name (find it with: adb shell pm list packages -3)
 var HOME_APPS = [
-  { label: "Σκούπα",       icon: "🧹", pkg: "com.xiaomi.smarthome" },
+  { label: _t("Σκούπα"),       icon: "🧹", pkg: "com.xiaomi.smarthome" },
   { label: "LED",          icon: "💡", pkg: "" },
-  { label: "Κάμερες",      icon: "📷", pkg: "com.x.srihome" },
+  { label: _t("Κάμερες"),      icon: "📷", pkg: "com.x.srihome" },
   { label: "TV",           icon: "📺", pkg: "" }
 ];
 
-// Pi-hole: όσο δεν έχει στηθεί, η θέση του δίνεται στο Σύστημα (βλ. CSS html.no-pihole)
+// Pi-hole: until it is set up, its place goes to System (see CSS html.no-pihole)
 if(!CONFIG.PIHOLE.url) document.documentElement.className += " no-pihole";
 
 (function(){
@@ -1213,56 +1235,56 @@ if(!CONFIG.PIHOLE.url) document.documentElement.className += " no-pihole";
   h.addEventListener("click", function(e){
     var b = e.target.closest ? e.target.closest("[data-app]") : null; if(!b) return;
     var a = HOME_APPS[+b.getAttribute("data-app")];
-    if(!a.pkg){ toast("Δεν έχει οριστεί εφαρμογή για: "+a.label); return; }
-    if(window.kiosk && kiosk.openApp(a.pkg, CONFIG.KIOSK.returnMin)) return;   // δική μας εφαρμογή: με επιστροφή
+    if(!a.pkg){ toast(_t("Δεν έχει οριστεί εφαρμογή για: ")+a.label); return; }
+    if(window.kiosk && kiosk.openApp(a.pkg, CONFIG.KIOSK.returnMin)) return;   // our own app: with automatic return
     if(window.fully && fully.startApplication){ try{ fully.startApplication(a.pkg); return; }catch(err){} }
-    // χωρίς PLUS δεν υπάρχει το fully.startApplication: ανοίγει την εφαρμογή με intent link
+    // without PLUS there is no fully.startApplication: open the app with an intent link
     location.href = "intent:#Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;package="+a.pkg+";end";
   });
 })();
 
 /* ---- Coffee corner ------------------------------------------------- */
 var WORDS = [
-  ["Καϊμάκι","Ο πηχτός αφρός στην επιφάνεια του ελληνικού καφέ. Χωρίς καϊμάκι, δεν πέτυχε."],
-  ["Μεράκι","Η αγάπη και η ψυχή που βάζεις σε ό,τι κάνεις."],
-  ["Φιλότιμο","Η αίσθηση τιμής και υποχρέωσης απέναντι στους άλλους."],
-  ["Χαρμάνι","Το μείγμα από διαφορετικούς κόκκους καφέ που δίνει τη γεύση."],
-  ["Νόστος","Η επιστροφή στον τόπο σου. Από εδώ βγαίνει η «νοσταλγία»."],
-  ["Θαλπωρή","Η ζεστασιά και η άνεση ενός φιλόξενου χώρου."],
-  ["Αλκυονίδες","Οι ήρεμες, ηλιόλουστες μέρες στην καρδιά του χειμώνα."],
-  ["Μελτέμι","Ο δυνατός βοριάς που φυσά στο Αιγαίο το καλοκαίρι."],
-  ["Λυκαυγές","Το πρώτο αχνό φως λίγο πριν την ανατολή."],
-  ["Λυκόφως","Το μισοσκόταδο μετά τη δύση του ήλιου."],
-  ["Αταραξία","Η γαλήνη του νου, χωρίς ανησυχίες."],
-  ["Ευδαιμονία","Η ουσιαστική, ολοκληρωμένη ευτυχία."],
-  ["Οίστρος","Η έμπνευση, το δημιουργικό πάθος."],
-  ["Ραστώνη","Η ξεκούραστη χαλαρότητα, η νωχέλεια."],
-  ["Κέφι","Η καλή διάθεση για χαρά και διασκέδαση."],
-  ["Μπρίκι","Το μικρό σκεύος με μακρύ χερούλι για τον ελληνικό καφέ."],
-  ["Νηνεμία","Η απόλυτη άπνοια, όταν η θάλασσα γίνεται λάδι."],
-  ["Παρρησία","Το θάρρος να λες ανοιχτά την αλήθεια."],
-  ["Ξενιτιά","Η ζωή μακριά από τον τόπο σου."],
-  ["Λαχτάρα","Η έντονη επιθυμία για κάτι."],
-  ["Καβούρντισμα","Το ψήσιμο των κόκκων καφέ, εκεί γεννιέται το άρωμα."],
-  ["Αειφορία","Η χρήση των πόρων χωρίς να τους εξαντλούμε για τους επόμενους."],
-  ["Αμεριμνησία","Η ξενοιασιά, το να μην έχεις καμία έγνοια."],
-  ["Ευθυμία","Η χαρούμενη, γελαστή διάθεση."],
-  ["Φεγγαρόφωτο","Το ασημένιο φως του φεγγαριού."],
-  ["Καλοκαιρία","Ο καλός, ήπιος καιρός, ακόμα και μέσα στον χειμώνα."],
-  ["Πλησμονή","Ο κορεσμός· όταν κάτι το έχεις παραπάρει."],
-  ["Ιδιοσυγκρασία","Ο χαρακτήρας και η φυσική διάθεση κάποιου."],
-  ["Ευστοχία","Το να πετυχαίνεις ακριβώς τον στόχο."],
-  ["Εφησυχασμός","Η ψεύτικη ησυχία που σε κάνει να χαλαρώνεις την προσοχή σου."],
-  ["Ξεροσφύρι","Το ποτό χωρίς μεζέ. Ούζο στο ξεροσφύρι, ποτέ!"],
-  ["Καφεκοπτείο","Το μαγαζί που καβουρδίζει και αλέθει καφέ."],
-  ["Ακροθαλασσιά","Η άκρη της θάλασσας, εκεί που σκάει το κύμα."],
-  ["Ευγνωμοσύνη","Η αναγνώριση του καλού που σου έκαναν."],
-  ["Στωικός","Αυτός που αντέχει τις δυσκολίες με ψυχραιμία."],
-  ["Φιλοξενία","Η φροντίδα του ξένου σαν να ήταν δικός σου."],
-  ["Λιοπύρι","Ο καυτός ήλιος του καλοκαιρινού μεσημεριού."],
-  ["Χαραμάδα","Η λεπτή σχισμή από όπου τρυπώνει το φως."],
-  ["Καημός","Ο βαθύς πόνος, η λαχτάρα για κάτι χαμένο."],
-  ["Ψυχαγωγία","Ό,τι ξεκουράζει και ευφραίνει την ψυχή."]
+  [_t("Καϊμάκι"),_t("Ο πηχτός αφρός στην επιφάνεια του ελληνικού καφέ. Χωρίς καϊμάκι, δεν πέτυχε.")],
+  [_t("Μεράκι"),_t("Η αγάπη και η ψυχή που βάζεις σε ό,τι κάνεις.")],
+  [_t("Φιλότιμο"),_t("Η αίσθηση τιμής και υποχρέωσης απέναντι στους άλλους.")],
+  [_t("Χαρμάνι"),_t("Το μείγμα από διαφορετικούς κόκκους καφέ που δίνει τη γεύση.")],
+  [_t("Νόστος"),_t("Η επιστροφή στον τόπο σου. Από εδώ βγαίνει η «νοσταλγία».")],
+  [_t("Θαλπωρή"),_t("Η ζεστασιά και η άνεση ενός φιλόξενου χώρου.")],
+  [_t("Αλκυονίδες"),_t("Οι ήρεμες, ηλιόλουστες μέρες στην καρδιά του χειμώνα.")],
+  [_t("Μελτέμι"),_t("Ο δυνατός βοριάς που φυσά στο Αιγαίο το καλοκαίρι.")],
+  [_t("Λυκαυγές"),_t("Το πρώτο αχνό φως λίγο πριν την ανατολή.")],
+  [_t("Λυκόφως"),_t("Το μισοσκόταδο μετά τη δύση του ήλιου.")],
+  [_t("Αταραξία"),_t("Η γαλήνη του νου, χωρίς ανησυχίες.")],
+  [_t("Ευδαιμονία"),_t("Η ουσιαστική, ολοκληρωμένη ευτυχία.")],
+  [_t("Οίστρος"),_t("Η έμπνευση, το δημιουργικό πάθος.")],
+  [_t("Ραστώνη"),_t("Η ξεκούραστη χαλαρότητα, η νωχέλεια.")],
+  [_t("Κέφι"),_t("Η καλή διάθεση για χαρά και διασκέδαση.")],
+  [_t("Μπρίκι"),_t("Το μικρό σκεύος με μακρύ χερούλι για τον ελληνικό καφέ.")],
+  [_t("Νηνεμία"),_t("Η απόλυτη άπνοια, όταν η θάλασσα γίνεται λάδι.")],
+  [_t("Παρρησία"),_t("Το θάρρος να λες ανοιχτά την αλήθεια.")],
+  [_t("Ξενιτιά"),_t("Η ζωή μακριά από τον τόπο σου.")],
+  [_t("Λαχτάρα"),_t("Η έντονη επιθυμία για κάτι.")],
+  [_t("Καβούρντισμα"),_t("Το ψήσιμο των κόκκων καφέ, εκεί γεννιέται το άρωμα.")],
+  [_t("Αειφορία"),_t("Η χρήση των πόρων χωρίς να τους εξαντλούμε για τους επόμενους.")],
+  [_t("Αμεριμνησία"),_t("Η ξενοιασιά, το να μην έχεις καμία έγνοια.")],
+  [_t("Ευθυμία"),_t("Η χαρούμενη, γελαστή διάθεση.")],
+  [_t("Φεγγαρόφωτο"),_t("Το ασημένιο φως του φεγγαριού.")],
+  [_t("Καλοκαιρία"),_t("Ο καλός, ήπιος καιρός, ακόμα και μέσα στον χειμώνα.")],
+  [_t("Πλησμονή"),_t("Ο κορεσμός· όταν κάτι το έχεις παραπάρει.")],
+  [_t("Ιδιοσυγκρασία"),_t("Ο χαρακτήρας και η φυσική διάθεση κάποιου.")],
+  [_t("Ευστοχία"),_t("Το να πετυχαίνεις ακριβώς τον στόχο.")],
+  [_t("Εφησυχασμός"),_t("Η ψεύτικη ησυχία που σε κάνει να χαλαρώνεις την προσοχή σου.")],
+  [_t("Ξεροσφύρι"),_t("Το ποτό χωρίς μεζέ. Ούζο στο ξεροσφύρι, ποτέ!")],
+  [_t("Καφεκοπτείο"),_t("Το μαγαζί που καβουρδίζει και αλέθει καφέ.")],
+  [_t("Ακροθαλασσιά"),_t("Η άκρη της θάλασσας, εκεί που σκάει το κύμα.")],
+  [_t("Ευγνωμοσύνη"),_t("Η αναγνώριση του καλού που σου έκαναν.")],
+  [_t("Στωικός"),_t("Αυτός που αντέχει τις δυσκολίες με ψυχραιμία.")],
+  [_t("Φιλοξενία"),_t("Η φροντίδα του ξένου σαν να ήταν δικός σου.")],
+  [_t("Λιοπύρι"),_t("Ο καυτός ήλιος του καλοκαιρινού μεσημεριού.")],
+  [_t("Χαραμάδα"),_t("Η λεπτή σχισμή από όπου τρυπώνει το φως.")],
+  [_t("Καημός"),_t("Ο βαθύς πόνος, η λαχτάρα για κάτι χαμένο.")],
+  [_t("Ψυχαγωγία"),_t("Ό,τι ξεκουράζει και ευφραίνει την ψυχή.")]
 ];
 
 function coffeeTemp(){
@@ -1271,24 +1293,24 @@ function coffeeTemp(){
 }
 function coffeeSuggestion(t){
   if(t === null) return "";
-  if(t >= 24) return "Έξω "+t+"°: μέρα για freddo espresso.";
-  if(t >= 16) return "Έξω "+t+"°: ζεστός ή κρύος, ό,τι τραβάει η όρεξη.";
-  return "Έξω "+t+"°: μέρα για ζεστό καπουτσίνο.";
+  if(t >= 24) return _t("Έξω ")+t+_t("°: μέρα για freddo espresso.");
+  if(t >= 16) return _t("Έξω ")+t+_t("°: ζεστός ή κρύος, ό,τι τραβάει η όρεξη.");
+  return _t("Έξω ")+t+_t("°: μέρα για ζεστό καπουτσίνο.");
 }
 function renderCoffee(){
   var d = new Date(), h = d.getHours(), wd = d.getDay(), weekend = (wd===0 || wd===6);
   var t = coffeeTemp(), sug = coffeeSuggestion(t), msg, sub;
-  if(h < 5)       { msg = "Ο καφές ξεκουράζεται."; sub = "Καληνύχτα από το coffee corner."; }
-  else if(h < 7)  { msg = "Νωρίς ξύπνησες!"; sub = "Ένας ελληνικός στο μπρίκι για αρχή; " + sug; }
-  else if(h < 10) { msg = weekend ? "Σαββατοκύριακο: καφές χωρίς βιασύνη ☕" : "Ώρα για τον πρωινό καφέ ☕"; sub = sug; }
-  else if(h < 12) { msg = "Ώρα για δεύτερο καφέ;"; sub = sug; }
-  else if(h < 15) { msg = "Ένας espresso μετά το φαγητό;"; sub = sug; }
-  else if(h < 17) { msg = "Απογευματινός καφές; Προλαβαίνεις ακόμα."; sub = sug; }
-  else if(h < 20) { msg = "Μετά τις 5, καλύτερα decaf."; sub = "Ή ένα τσάι, για να κοιμηθείς καλά."; }
-  else            { msg = "Ώρα για χαμομήλι."; sub = "Ο καφές περιμένει μέχρι το πρωί."; }
+  if(h < 5)       { msg = _t("Ο καφές ξεκουράζεται."); sub = _t("Καληνύχτα από το coffee corner."); }
+  else if(h < 7)  { msg = _t("Νωρίς ξύπνησες!"); sub = _t("Ένας ελληνικός στο μπρίκι για αρχή; ") + sug; }
+  else if(h < 10) { msg = weekend ? _t("Σαββατοκύριακο: καφές χωρίς βιασύνη ☕") : _t("Ώρα για τον πρωινό καφέ ☕"); sub = sug; }
+  else if(h < 12) { msg = _t("Ώρα για δεύτερο καφέ;"); sub = sug; }
+  else if(h < 15) { msg = _t("Ένας espresso μετά το φαγητό;"); sub = sug; }
+  else if(h < 17) { msg = _t("Απογευματινός καφές; Προλαβαίνεις ακόμα."); sub = sug; }
+  else if(h < 20) { msg = _t("Μετά τις 5, καλύτερα decaf."); sub = _t("Ή ένα τσάι, για να κοιμηθείς καλά."); }
+  else            { msg = _t("Ώρα για χαμομήλι."); sub = _t("Ο καφές περιμένει μέχρι το πρωί."); }
   $("cf-msg").textContent = msg;
   $("cf-sub").textContent = sub;
-  // ίδια λέξη όλη τη μέρα, αλλάζει τα μεσάνυχτα
+  // same word all day, changes at midnight
   var start = new Date(d.getFullYear(), 0, 1), day = Math.floor((d - start) / 86400000);
   var w = WORDS[day % WORDS.length];
   $("cf-word").textContent = w[0];
@@ -1300,41 +1322,41 @@ setInterval(renderCoffee, 60000);
 
 <script>
 /* =====================================================================
-   Telegram: πάτημα σε είδηση = τη στέλνει στο κινητό (ξεχωριστό από το CONFIG)
-   Το token του bot (στο dashboard-config.js) επιτρέπει ΜΟΝΟ αποστολή ως αυτό το bot.
+   Telegram: tapping a news item sends it to your phone (separate from CONFIG)
+   The bot token (in dashboard-config.js) ONLY allows sending as this bot.
    ===================================================================== */
 var TELEGRAM = (window.LOCAL && LOCAL.TELEGRAM) || { botToken: "", chatId: "" };
 (function(){
   var sentAt = {};
   $("n-body").addEventListener("click", function(e){
     var it = e.target.closest ? e.target.closest(".n-item") : null; if(!it) return;
-    if(!TELEGRAM.botToken || !TELEGRAM.chatId){ toast("Το Telegram δεν έχει ρυθμιστεί ακόμα"); return; }
+    if(!TELEGRAM.botToken || !TELEGRAM.chatId){ toast(_t("Το Telegram δεν έχει ρυθμιστεί ακόμα")); return; }
     var title = it.getAttribute("data-title"), link = it.getAttribute("data-link"), src = it.getAttribute("data-src");
-    if(sentAt[title] && Date.now()-sentAt[title] < 15000){ toast("Το έστειλες ήδη ✓"); return; }
+    if(sentAt[title] && Date.now()-sentAt[title] < 15000){ toast(_t("Το έστειλες ήδη ✓")); return; }
     it.className += " sending";
     var text = "📰 " + title + (src ? "\n(" + src + ")" : "") + (link ? "\n" + link : "");
     var body = "chat_id=" + encodeURIComponent(TELEGRAM.chatId) + "&text=" + encodeURIComponent(text);
     fetchT("https://api.telegram.org/bot" + TELEGRAM.botToken + "/sendMessage",
       { method:"POST", headers:{ "Content-Type":"application/x-www-form-urlencoded" }, body: body }, 10000)
     .then(function(r){ return r.json(); })
-    .then(function(j){ if(!j.ok) throw new Error(j.description || "Telegram"); sentAt[title] = Date.now(); toast("Στάλθηκε στο Telegram ✓"); })
-    .catch(function(err){ toast("Δεν στάλθηκε: " + err.message); })
+    .then(function(j){ if(!j.ok) throw new Error(j.description || "Telegram"); sentAt[title] = Date.now(); toast(_t("Στάλθηκε στο Telegram ✓")); })
+    .catch(function(err){ toast(_t("Δεν στάλθηκε: ") + err.message); })
     .then(function(){ it.className = it.className.replace(" sending",""); });
   });
 })();
 </script>
 <div id="pager"><i class="on"></i><i></i><i></i><i></i></div>
 <div id="nightv"><div id="nv-inner"><div id="nv-clock">--:--</div><div id="nv-date"></div><div id="nv-wx"></div><div id="nv-ph"></div><div id="nv-tm"></div></div></div>
-<!-- ?v=...: το WebView κρατάει τα .js στην cache. Όταν αλλάζεις ένα αρχείο, άλλαξε το v σε όλες τις γραμμές (π.χ. τη σημερινή ημερομηνία). -->
-<script src="dashboard-extras.js?v=20261122h"></script>
-<script src="dashboard-calendar.js?v=20261122h"></script>
-<script src="dashboard-spotify.js?v=20261122h"></script>
-<script src="dashboard-busmap.js?v=20261122h"></script>
-<script src="dashboard-outdoor.js?v=20261122h"></script>
-<script src="dashboard-traffic.js?v=20261122h"></script>
-<script src="dashboard-frame.js?v=20261122h"></script>
-<script src="dashboard-kiosk.js?v=20261122h"></script>
-<script src="dashboard-ai.js?v=20261122h"></script>
-<script src="dashboard-timer.js?v=20261122h"></script>
+<!-- ?v=...: the WebView caches the .js files. When you change a file, change v on every line (e.g. to today's date). -->
+<script src="dashboard-extras.js?v=20261223a"></script>
+<script src="dashboard-calendar.js?v=20261223a"></script>
+<script src="dashboard-spotify.js?v=20261223a"></script>
+<script src="dashboard-busmap.js?v=20261223a"></script>
+<script src="dashboard-outdoor.js?v=20261223a"></script>
+<script src="dashboard-traffic.js?v=20261223a"></script>
+<script src="dashboard-frame.js?v=20261223a"></script>
+<script src="dashboard-kiosk.js?v=20261223a"></script>
+<script src="dashboard-ai.js?v=20261223a"></script>
+<script src="dashboard-timer.js?v=20261223a"></script>
 </body>
 </html>

@@ -1,13 +1,13 @@
 /* dashboard-spotify.js
-   Κάρτα "Παίζει τώρα" (Spotify): όταν παίζει μουσική σε οποιαδήποτε συσκευή του λογαριασμού,
-   παίρνει τη θέση του "Coffee corner". Όταν σταματήσει (και περάσουν SPOT.keepPausedMin), γυρίζει ο καφές.
-   Χρειάζεται μια δική σου εφαρμογή στο developer.spotify.com (Client ID / Secret) και ένα refresh token
-   που βγαίνει μία φορά με σύνδεση στον λογαριασμό. Ακύρωση πρόσβασης: spotify.com > Λογαριασμός >
-   Διαχείριση εφαρμογών > Κατάργηση πρόσβασης. Τα κουμπιά ελέγχου θέλουν Premium. */
+   "Now playing" card (Spotify): when music plays on any device of the account,
+   it takes the place of the "Coffee corner". When it stops (and SPOT.keepPausedMin have passed), the coffee returns.
+   It needs your own app at developer.spotify.com (Client ID / Secret) and a refresh token
+   obtained once by signing in to the account. To revoke access: spotify.com > Account >
+   Manage apps > Remove access. The control buttons need Premium. */
 var SPOTIFY = (window.LOCAL && LOCAL.SPOTIFY) || { clientId: "", clientSecret: "", refreshToken: "" };
 (function(){
-var SPOT_DEMO = /[?&]spotdemo=1/.test(location.search);   // δοκιμή εμφάνισης χωρίς λογαριασμό
-if(!SPOT_DEMO && (!SPOTIFY.clientId || !SPOTIFY.refreshToken)) return;   // χωρίς στοιχεία η κάρτα δεν εμφανίζεται ποτέ
+var SPOT_DEMO = /[?&]spotdemo=1/.test(location.search);   // preview without an account
+if(!SPOT_DEMO && (!SPOTIFY.clientId || !SPOTIFY.refreshToken)) return;   // without credentials the card never appears
 
 var SPOT = { pollPlayingSec: 5, pollIdleSec: 20, pollNightSec: 60, keepPausedMin: 10 };
 var root = document.documentElement, API = "https://api.spotify.com/v1/me/player";
@@ -25,7 +25,7 @@ function refreshTok(){
     return r.json();
   }).then(function(j){
     token = j.access_token; tokenExp = Date.now() + (j.expires_in - 60) * 1000;
-    if(j.refresh_token) store("spot_rt", j.refresh_token);   // το Spotify μπορεί να δώσει νέο
+    if(j.refresh_token) store("spot_rt", j.refresh_token);   // Spotify may issue a new one
     return token;
   });
 }
@@ -39,7 +39,7 @@ function api(method, path){
   });
 }
 
-/* ---------- κατάσταση ---------- */
+/* ---------- state ---------- */
 function poll(){
   clearTimeout(pollTimer);
   api("GET", "?additional_types=episode").then(function(r){
@@ -62,11 +62,11 @@ function schedule(){
   pollTimer = setTimeout(poll, sec * 1000);
 }
 function visible(){
-  // σε παύση: φαίνεται για keepPausedMin από την τελευταία αλλαγή (timestamp του Spotify) ή από όταν το είδαμε να παίζει
+  // paused: shown for keepPausedMin since the last change (Spotify's timestamp) or since we saw it playing
   return !!state && (state.is_playing || Date.now() - Math.max(lastPlaying, state.timestamp || 0) < SPOT.keepPausedMin * 60000);
 }
 
-/* ---------- σχεδίαση ---------- */
+/* ---------- drawing ---------- */
 function mmss(ms){ var s = Math.max(0, Math.round(ms / 1000)); return Math.floor(s / 60) + ":" + ("0" + s % 60).slice(-2); }
 function render(){
   var on = visible();
@@ -81,10 +81,10 @@ function render(){
   $("sp-title").textContent = it.name || "";
   $("sp-artist").textContent = ep ? ((it.show && it.show.name) || "") : (it.artists || []).map(function(a){ return a.name; }).join(", ");
   $("sp-dev").textContent = state.device && state.device.name ? state.device.name : "";
-  $("sp-eye-s").textContent = state.is_playing ? "Παίζει τώρα" : "Σε παύση";
+  $("sp-eye-s").textContent = state.is_playing ? _t("Παίζει τώρα") : _t("Σε παύση");
   var pb = $("sp-play");
   pb.innerHTML = state.is_playing ? ICON.pause : ICON.play;
-  pb.setAttribute("aria-label", state.is_playing ? "Παύση" : "Αναπαραγωγή");
+  pb.setAttribute("aria-label", state.is_playing ? _t("Παύση") : _t("Αναπαραγωγή"));
   tick(); if(state.is_playing) tickTimer = setInterval(tick, 1000);
 }
 function tick(){
@@ -94,7 +94,7 @@ function tick(){
   $("sp-fill").style.width = (pos / dur * 100).toFixed(2) + "%";
   $("sp-cur").textContent = mmss(pos);
   $("sp-dur").textContent = "-" + mmss(dur - pos);
-  if(pos >= dur && state.is_playing){ clearInterval(tickTimer); setTimeout(poll, 800); }   // τέλος κομματιού: φέρε το επόμενο
+  if(pos >= dur && state.is_playing){ clearInterval(tickTimer); setTimeout(poll, 800); }   // end of track: fetch the next one
 }
 var ICON = {
   play:  '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.14v13.72a1 1 0 0 0 1.5.86l11.04-6.86a1 1 0 0 0 0-1.72L9.5 4.28A1 1 0 0 0 8 5.14z"/></svg>',
@@ -104,15 +104,15 @@ var ICON = {
 };
 $("sp-prev").innerHTML = ICON.prev; $("sp-next").innerHTML = ICON.next; $("sp-play").innerHTML = ICON.play;
 
-/* ---------- κουμπιά ---------- */
+/* ---------- buttons ---------- */
 function act(method, path, optimistic){
   if(busy) return; busy = true;
   if(optimistic) optimistic();
   api(method, path).then(function(r){
-    if(r.status === 403) toast("Το Spotify δεν επέτρεψε τον έλεγχο (χρειάζεται Premium).");
-    else if(r.status === 404) toast("Δεν βρέθηκε ενεργή συσκευή Spotify.");
-    else if(!r.ok && r.status !== 204) toast("Spotify: σφάλμα " + r.status);
-  }).catch(function(){ toast("Δεν υπάρχει σύνδεση με το Spotify."); })
+    if(r.status === 403) toast(_t("Το Spotify δεν επέτρεψε τον έλεγχο (χρειάζεται Premium)."));
+    else if(r.status === 404) toast(_t("Δεν βρέθηκε ενεργή συσκευή Spotify."));
+    else if(!r.ok && r.status !== 204) toast(_t("Spotify: σφάλμα ") + r.status);
+  }).catch(function(){ toast(_t("Δεν υπάρχει σύνδεση με το Spotify.")); })
   .then(function(){ busy = false; setTimeout(poll, 700); });
 }
 $("sp-play").addEventListener("click", function(){
@@ -127,9 +127,9 @@ $("sp-next").addEventListener("click", function(){ act("POST", "/next"); });
 $("sp-prev").addEventListener("click", function(){ act("POST", "/previous"); });
 
 if(SPOT_DEMO){
-  state = { is_playing:true, progress_ms:83000, at:Date.now(), device:{ name:"Σαλόνι" },
-    item:{ type:"track", name:"Ένα τραγούδι με αρκετά μεγάλο τίτλο για δοκιμή", duration_ms:214000,
-      artists:[{name:"Καλλιτέχνης"},{name:"Δεύτερος"}], album:{ images:[] } } };
+  state = { is_playing:true, progress_ms:83000, at:Date.now(), device:{ name:_t("Σαλόνι") },
+    item:{ type:"track", name:_t("Ένα τραγούδι με αρκετά μεγάλο τίτλο για δοκιμή"), duration_ms:214000,
+      artists:[{name:_t("Καλλιτέχνης")},{name:_t("Δεύτερος")}], album:{ images:[] } } };
   lastPlaying = Date.now(); render(); return;
 }
 setTimeout(poll, 3000);

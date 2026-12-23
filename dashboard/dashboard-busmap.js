@@ -1,16 +1,17 @@
 /* dashboard-busmap.js
-   Πάτημα στην κάρτα "Λεωφορεία ΟΑΣΑ": χάρτης σε όλη την οθόνη με τις διαδρομές των γραμμών που
-   περνούν από τις στάσεις του CONFIG.OASA_STOPS, τα λεωφορεία ζωντανά (ΟΑΣΑ getBusLocation) και τις στάσεις.
-   Χάρτης: Leaflet (unpkg) με πλακίδια Esri Dark Gray Canvas (χωρίς κλειδί). Φορτώνονται μόνο την πρώτη φορά που ανοίγει. */
+   Tapping the "OASA buses" card: a full-screen map with the routes of the lines that
+   serve the stops in CONFIG.OASA_STOPS, the live buses (OASA getBusLocation) and the stops.
+   Map: Leaflet (unpkg) with Esri Dark Gray Canvas tiles (no key). They load only the first time it opens. */
 (function(){
 var BM = { refreshSec: 10, closeAfterMin: 2,
-  // ένα χρώμα ανά ΓΡΑΜΜΗ, με αποχρώσεις μακριά η μία από την άλλη (γαλάζιο, πορτοκαλί, φούξια, μωβ, τιρκουάζ).
-  // Χωρίς πράσινο/κίτρινο/κόκκινο: στο dashboard σημαίνουν κατάσταση. Η 2η κατεύθυνση της ίδιας γραμμής: διακεκομμένη.
+  // one colour per LINE, with hues far apart (light blue, orange, fuchsia, purple, turquoise).
+  // No green/yellow/red: they mean status on the dashboard. The 2nd direction of the same line: dashed.
   colors: ["#4cc9ff", "#ff9a3c", "#ff5fb7", "#b48cff", "#3fe0c5", "#ffffff"] };
+var CACHE = LANG === "el" ? "busmap2" : "busmap2_" + LANG;
 var API = CONFIG.OASA_API, root = document.documentElement;
 var map = null, layers = null, busLayer = null, routes = null, stops = null, timer = null, closeTimer = null, loading = null;
 
-/* ---------- στοιχεία σελίδας ---------- */
+/* ---------- page elements ---------- */
 var css = document.createElement("style");
 css.textContent =
   "#busmap{position:fixed;inset:0;z-index:60;display:none;flex-direction:column;background:var(--bg,#0b0f14)}" +
@@ -34,34 +35,34 @@ css.textContent =
   ".leaflet-control-attribution a{color:#a9b4c2!important}";
 document.head.appendChild(css);
 var box = document.createElement("div");
-box.id = "busmap"; box.setAttribute("role", "dialog"); box.setAttribute("aria-label", "Λεωφορεία στον χάρτη");
-box.innerHTML = '<div class="bm-head"><div class="bm-title">Λεωφορεία στον χάρτη</div><div class="bm-legend" id="bm-legend"></div>' +
-  '<div class="bm-sub" id="bm-sub"></div><button type="button" class="bm-close" id="bm-close">Κλείσιμο</button></div>' +
+box.id = "busmap"; box.setAttribute("role", "dialog"); box.setAttribute("aria-label", _t("Λεωφορεία στον χάρτη"));
+box.innerHTML = _t('<div class="bm-head"><div class="bm-title">Λεωφορεία στον χάρτη</div><div class="bm-legend" id="bm-legend"></div>') +
+  _t('<div class="bm-sub" id="bm-sub"></div><button type="button" class="bm-close" id="bm-close">Κλείσιμο</button></div>') +
   '<div id="bm-map"></div>';
 document.body.appendChild(box);
 
-/* ---------- φόρτωση Leaflet (μία φορά) ---------- */
+/* ---------- loading Leaflet (once) ---------- */
 function loadLeaflet(){
   if(window.L && L.map) return Promise.resolve();
   if(loading) return loading;
   loading = new Promise(function(ok, bad){
     var l = document.createElement("link"); l.rel = "stylesheet"; l.href = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"; document.head.appendChild(l);
     var s = document.createElement("script"); s.src = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js";
-    s.onload = ok; s.onerror = function(){ loading = null; bad(new Error("δεν φορτώθηκε ο χάρτης")); };
+    s.onload = ok; s.onerror = function(){ loading = null; bad(new Error(_t("δεν φορτώθηκε ο χάρτης"))); };
     document.head.appendChild(s);
   });
   return loading;
 }
 function api(act, p1){ return fetchT(API + "?act=" + act + "&p1=" + encodeURIComponent(p1), {}, 15000).then(function(r){ return r.json(); }); }
 
-/* ---------- διαδρομές και στάσεις (μία φορά, με cache 7 ημερών) ---------- */
+/* ---------- routes and stops (once, cached for 7 days) ---------- */
 function loadRoutes(){
   if(routes) return Promise.resolve();
-  var c = load("busmap2");
+  var c = load(CACHE);
   if(c && Date.now() - c.t < 7*86400000 && c.v.routes && c.v.routes.length){ routes = c.v.routes; stops = c.v.stops; return Promise.resolve(); }
   var cfg = CONFIG.OASA_STOPS.filter(function(s){ return s.code; }), seen = {}, list = [];
   return Promise.all(cfg.map(function(s){ return api("webRoutesForStop", s.code); })).then(function(res){
-    res.forEach(function(arr){ (arr || []).forEach(function(r){ if(!seen[r.RouteCode]){ seen[r.RouteCode] = 1; list.push({ code: String(r.RouteCode), line: r.LineID, descr: r.RouteDescr }); } }); });
+    res.forEach(function(arr){ (arr || []).forEach(function(r){ if(!seen[r.RouteCode]){ seen[r.RouteCode] = 1; list.push({ code: String(r.RouteCode), line: r.LineID, descr: (LANG === "en" && r.RouteDescrEng) || r.RouteDescr }); } }); });
     return Promise.all(list.map(function(r){
       return Promise.all([api("webRouteDetails", r.code), api("webGetStops", r.code)]).then(function(x){
         r.path = (x[0] || []).sort(function(a, b){ return a.routed_order - b.routed_order; }).map(function(p){ return [+(+p.routed_y).toFixed(5), +(+p.routed_x).toFixed(5)]; });
@@ -71,30 +72,30 @@ function loadRoutes(){
   }).then(function(){
     stops = cfg.map(function(s){
       for(var i = 0; i < list.length; i++) for(var j = 0; j < list[i].stops.length; j++){
-        var st = list[i].stops[j]; if(String(st.StopCode) === String(s.code)) return { label: s.label, name: st.StopDescr || "", lat: +st.StopLat, lng: +st.StopLng };
+        var st = list[i].stops[j]; if(String(st.StopCode) === String(s.code)) return { label: s.label, name: (LANG === "en" && st.StopDescrEng) || st.StopDescr || "", lat: +st.StopLat, lng: +st.StopLng };
       }
       return null;
     }).filter(Boolean);
     list.forEach(function(r){ delete r.stops; });
-    routes = list; store("busmap2", { routes: routes, stops: stops });
+    routes = list; store(CACHE, { routes: routes, stops: stops });
   });
 }
 function shortDescr(r){   // "ΑΡΤΕΜΙΣ [ΒΡΑΥΡΩΝΑ] - ΣΤ. ΝΟΜΙΣΜΑΤΟΚΟΠΕΙΟ" -> "προς ΝΟΜΙΣΜΑΤΟΚΟΠΕΙΟ"
   var parts = (r.descr || "").split(/\s+-\s+/), to = parts[parts.length - 1].replace(/^ΣΤ\.\s*/, "").replace(/\s*\[.*\]\s*/, "").trim();
-  return "προς " + to;   // όπως τα γράφει ο ΟΑΣΑ (κεφαλαία χωρίς τόνους), ίδια με την κάρτα
+  return _t("προς ") + to;   // as OASA writes them (capitals without accents), same as on the card
 }
 
-/* ---------- σχεδίαση ---------- */
+/* ---------- drawing ---------- */
 function build(){
   map = L.map("bm-map", { zoomControl: false, attributionControl: true });
-  // Esri "Dark Gray Canvas": δωρεάν, χωρίς κλειδί. Βάση + ετικέτες (ονόματα δρόμων/περιοχών) σε δύο στρώσεις.
+  // Esri "Dark Gray Canvas": free, no key. Base + labels (street/area names) in two layers.
   var ESRI = "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/";
   L.tileLayer(ESRI + "World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}", { maxZoom: 16,
-    attribution: 'Χάρτης &copy; Esri, HERE, Garmin, &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' }).addTo(map);
+    attribution: _t('Χάρτης &copy; Esri, HERE, Garmin, &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>') }).addTo(map);
   L.tileLayer(ESRI + "World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}", { maxZoom: 16 }).addTo(map);
   layers = L.layerGroup().addTo(map); busLayer = L.layerGroup().addTo(map);
 }
-function assignColors(){   // υπολογίζεται κάθε φορά, ώστε να ισχύει και για διαδρομές από το cache
+function assignColors(){   // calculated every time, so that it also applies to routes from the cache
   var byLine = {}, n = 0;
   routes.forEach(function(r){
     if(!(r.line in byLine)) byLine[r.line] = { color: BM.colors[n % BM.colors.length], idx: n++, count: 0 };
@@ -103,13 +104,13 @@ function assignColors(){   // υπολογίζεται κάθε φορά, ώστ
 }
 function drawStatic(){
   layers.clearLayers(); assignColors();
-  // "ρίγες": κάθε επόμενη γραμμή πιο φαρδιά και από κάτω, ώστε στους κοινούς δρόμους να φαίνονται όλες
+  // "stripes": each further line is wider and underneath, so that all of them show on shared roads
   routes.slice().sort(function(a, b){ return (b.idx - a.idx) || (a.dashed - b.dashed); }).forEach(function(r){
     if(!r.path.length) return;
     var w = r.dashed ? 3.5 : 4 + 3.5 * r.idx;
     L.polyline(r.path, { color: r.color, weight: w, opacity: 1, dashArray: r.dashed ? "2 9" : null, lineCap: "round", lineJoin: "round" }).addTo(layers);
   });
-  // στάσεις σε απόσταση κάτω από 200 μ. (π.χ. απέναντι πλευρές του δρόμου) γίνονται μία ετικέτα με το όνομα της στάσης
+  // stops less than 200 m apart (e.g. opposite sides of the road) become one label with the stop name
   var groups = [];
   stops.forEach(function(s){
     var g = groups.filter(function(x){ return map.distance([x.lat, x.lng], [s.lat, s.lng]) < 200; })[0];
@@ -136,33 +137,33 @@ function refresh(){
       L.marker(ll, { icon: busIcon(x.r, b.VEH_HEADING), zIndexOffset: 1000, keyboard: false, title: x.r.line + " " + shortDescr(x.r) }).addTo(busLayer);
       pts.push(ll);
     }); });
-    $("bm-sub").textContent = (n ? n + (n === 1 ? " λεωφορείο" : " λεωφορεία") : "Κανένα λεωφορείο εν κινήσει") + " · " + hm(new Date());
-    // πρώτη φορά (μόνο αν δεν υπάρχει CONFIG.BUSMAP_VIEW): να χωράνε οι στάσεις και όλα τα λεωφορεία, με μέγιστο ζουμ 15
+    $("bm-sub").textContent = (n ? n + (n === 1 ? _t(" λεωφορείο") : _t(" λεωφορεία")) : _t("Κανένα λεωφορείο εν κινήσει")) + " · " + hm(new Date());
+    // first time (only without CONFIG.BUSMAP_VIEW): fit the stops and all buses, with maximum zoom 15
     if(firstFit){ firstFit = false; if(pts.length > 1) map.fitBounds(pts, { padding: [48, 48], maxZoom: 15 }); else if(pts.length) map.setView(pts[0], 14); }
   }).then(function(){
-    // νυχτερινή οθόνη (χωρίς άγγιγμα): κλείσιμο του χάρτη
+    // night screen (without a touch): close the map
     if(document.body.className.indexOf("night") >= 0 && !/\bawake\b/.test(root.className)){ close(); return; }
     if(isOpen()) timer = setTimeout(refresh, BM.refreshSec * 1000);
   });
 }
 function msg(t){ var m = box.querySelector(".bm-msg"); if(!t){ if(m) m.remove(); return; } if(!m){ m = document.createElement("div"); m.className = "bm-msg"; $("bm-map").appendChild(m); } m.textContent = t; }
 
-/* ---------- άνοιγμα / κλείσιμο ---------- */
+/* ---------- opening / closing ---------- */
 function isOpen(){ return /\bmap-open\b/.test(root.className); }
 function armClose(){ clearTimeout(closeTimer); closeTimer = setTimeout(close, BM.closeAfterMin * 60000); }
 function open(){
   if(isOpen()) return;
   root.className += " map-open"; armClose(); firstFit = true;
-  if(!map) msg("Φόρτωση χάρτη...");
+  if(!map) msg(_t("Φόρτωση χάρτη..."));
   loadLeaflet().then(loadRoutes).then(function(){
     if(!isOpen()) return;
     if(!map) build();
     msg(""); map.invalidateSize(); drawStatic();
-    // σταθερή θέα από τη ρύθμιση: { lat, lon, zoom }
+    // fixed view from the settings: { lat, lon, zoom }
     var v = CONFIG.BUSMAP_VIEW;
     if(v && v.lat && v.lon){ map.setView([v.lat, v.lon], v.zoom || 14, { animate: false }); firstFit = false; }
     refresh();
-  }).catch(function(e){ msg("Ο χάρτης δεν φορτώθηκε (" + e.message + "). Δοκίμασε ξανά σε λίγο."); });
+  }).catch(function(e){ msg(_t("Ο χάρτης δεν φορτώθηκε (") + e.message + _t("). Δοκίμασε ξανά σε λίγο.")); });
 }
 function close(){
   root.className = root.className.replace(/\s*\bmap-open\b/g, "");
@@ -173,8 +174,8 @@ box.addEventListener("touchstart", armClose, { passive: true });
 $("c-bus").addEventListener("click", open);
 $("c-bus").style.cursor = "pointer";
 window.closeBusMap = close;
-// για να βρεις την τιμή του BUSMAP_VIEW: άνοιξε τον χάρτη, ζούμαρε όπως θες, και διάβασε window.busMapView()
+// to find the BUSMAP_VIEW value: open the map, zoom as you like, and read window.busMapView()
 window.busMapView = function(){ if(!map) return null; var c = map.getCenter(); return { lat: +c.lat.toFixed(4), lon: +c.lng.toFixed(4), zoom: map.getZoom() }; };
-// δοκιμή: ?busmap=1
+// testing: ?busmap=1
 if(/[?&]busmap=1/.test(location.search)) setTimeout(open, 1500);
 })();

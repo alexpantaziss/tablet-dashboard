@@ -1,44 +1,44 @@
 /* dashboard-extras.js
-   Προσθήκες πάνω στο dashboard.html, χωρίς αλλαγή στη βασική λογική του:
-   1. Ποιότητα αέρα, UV, γύρη (Open-Meteo, δωρεάν, χωρίς κλειδί)
-   2. Εφημερεύοντα φαρμακεία (Φαρμακευτικός Σύλλογος Αττικής, fsa-efimeries.gr)
-   3. Οθόνη 2 με σύρσιμο (φαρμακεία + αέρας)
-   4. Νυχτερινή οθόνη (μόνο ρολόι, αγγίζεις για το κανονικό dashboard)
-   Χρησιμοποιεί τα $, esc, pad, hm, store, load, fetchT, toast, CONFIG, DEMO του dashboard.html. */
+   Additions on top of dashboard.html, without changing its core logic:
+   1. Air quality, UV, pollen (Open-Meteo, free, no key)
+   2. On-duty pharmacies (vrisko.gr)
+   3. Swipeable screen 2 (pharmacies + air)
+   4. Night screen (clock only, touch for the normal dashboard)
+   Uses $, esc, pad, hm, store, load, fetchT, toast, CONFIG, DEMO from dashboard.html. */
 (function(){
 var EXTRA = {
   airEveryMin: 30,
   pharmEveryMin: 30,
-  pharmShow: 5,             // πόσα φαρμακεία στην οθόνη 2
-  screen2BackAfterMin: 3,   // επιστροφή στην κύρια οθόνη χωρίς άγγιγμα
-  nightAwakeMin: 2          // πόσο μένει το dashboard μετά από άγγιγμα τη νύχτα
+  pharmShow: 5,             // how many pharmacies on screen 2
+  screen2BackAfterMin: 3,   // return to the main screen without a touch
+  nightAwakeMin: 2          // how long the dashboard stays after a touch at night
 };
 var L = CONFIG.LOCATION;
 
-/* ---------- 1. Ποιότητα αέρα / UV / γύρη ---------- */
-var POLLEN = { alder_pollen:"Σκλήθρα", birch_pollen:"Σημύδα", grass_pollen:"Αγρωστώδη",
-               olive_pollen:"Ελιά", ragweed_pollen:"Αμβροσία", mugwort_pollen:"Αρτεμισία" };
+/* ---------- 1. Air quality / UV / pollen ---------- */
+var POLLEN = { alder_pollen:_t("Σκλήθρα"), birch_pollen:_t("Σημύδα"), grass_pollen:_t("Αγρωστώδη"),
+               olive_pollen:_t("Ελιά"), ragweed_pollen:_t("Αμβροσία"), mugwort_pollen:_t("Αρτεμισία") };
 function aqiLevel(v){
   if(v==null) return ["-","",""];
-  if(v<=20) return ["Καλή","ok","Ιδανικός αέρας για βόλτα."];
-  if(v<=40) return ["Ικανοποιητική","ok","Κανένα πρόβλημα για τους περισσότερους."];
-  if(v<=60) return ["Μέτρια","warn","Οι ευαίσθητοι ας αποφύγουν έντονη άσκηση έξω."];
-  if(v<=80) return ["Κακή","bad","Λιγότερος χρόνος έξω, κλειστά παράθυρα."];
-  if(v<=100) return ["Πολύ κακή","bad","Απόφυγε την άσκηση έξω."];
-  return ["Ακραία","bad","Μείνε μέσα αν γίνεται."];
+  if(v<=20) return [_t("Καλή"),"ok",_t("Ιδανικός αέρας για βόλτα.")];
+  if(v<=40) return [_t("Ικανοποιητική"),"ok",_t("Κανένα πρόβλημα για τους περισσότερους.")];
+  if(v<=60) return [_t("Μέτρια"),"warn",_t("Οι ευαίσθητοι ας αποφύγουν έντονη άσκηση έξω.")];
+  if(v<=80) return [_t("Κακή"),"bad",_t("Λιγότερος χρόνος έξω, κλειστά παράθυρα.")];
+  if(v<=100) return [_t("Πολύ κακή"),"bad",_t("Απόφυγε την άσκηση έξω.")];
+  return [_t("Ακραία"),"bad",_t("Μείνε μέσα αν γίνεται.")];
 }
 function uvLevel(v){
-  if(v<3) return ["χαμηλός","ok"];
-  if(v<6) return ["μέτριος","warn"];
-  if(v<8) return ["υψηλός","bad"];
-  if(v<11) return ["πολύ υψηλός","bad"];
-  return ["ακραίος","bad"];
+  if(v<3) return [_t("χαμηλός"),"ok"];
+  if(v<6) return [_t("μέτριος"),"warn"];
+  if(v<8) return [_t("υψηλός"),"bad"];
+  if(v<11) return [_t("πολύ υψηλός"),"bad"];
+  return [_t("ακραίος"),"bad"];
 }
-function pollenLevel(v){ // κόκκοι/m³, χονδρικά όρια
-  if(v<1) return ["Καμία","ok"];
-  if(v<20) return ["Λίγη","ok"];
-  if(v<100) return ["Μέτρια","warn"];
-  return ["Πολλή","bad"];
+function pollenLevel(v){ // grains/m³, approximate limits
+  if(v<1) return [_t("Καμία"),"ok"];
+  if(v<20) return [_t("Λίγη"),"ok"];
+  if(v<100) return [_t("Μέτρια"),"warn"];
+  return [_t("Πολλή"),"bad"];
 }
 function demoAir(){
   return { current:{ european_aqi:28, pm2_5:8.8, pm10:17.2, uv_index:0.7, nitrogen_dioxide:12, ozone:64,
@@ -69,12 +69,12 @@ function airChips(){
   if(!AIR) return "";
   var c=AIR.current, a=aqiLevel(c.european_aqi), u=uvLevel(AIR.daily_uv_max||0), p=topPollen(c), pl=pollenLevel(p.v);
   return '<div class="w-stats air">'+
-    '<div class="w-stat"><b class="lv"><i class="dot '+a[1]+'"></i>'+Math.round(c.european_aqi)+'</b><span>Αέρας</span></div>'+
-    '<div class="w-stat"><b class="lv"><i class="dot '+u[1]+'"></i>'+(Math.round((AIR.daily_uv_max||0)*10)/10).toString().replace(".",",")+'</b><span>UV σήμερα</span></div>'+
-    '<div class="w-stat"><b class="lv"><i class="dot '+pl[1]+'"></i>'+pl[0]+'</b><span>Γύρη</span></div>'+
+    '<div class="w-stat"><b class="lv"><i class="dot '+a[1]+'"></i>'+Math.round(c.european_aqi)+_t('</b><span>Αέρας</span></div>')+
+    '<div class="w-stat"><b class="lv"><i class="dot '+u[1]+'"></i>'+(Math.round((AIR.daily_uv_max||0)*10)/10).toString().replace(".",DEC)+_t('</b><span>UV σήμερα</span></div>')+
+    '<div class="w-stat"><b class="lv"><i class="dot '+pl[1]+'"></i>'+pl[0]+_t('</b><span>Γύρη</span></div>')+
   '</div>';
 }
-// Η κάρτα Καιρός ξαναγράφεται σε κάθε ανανέωση, οπότε η σειρά του αέρα μπαίνει μετά από κάθε renderWeather
+// The Weather card is rewritten on every refresh, so the air row is added after each renderWeather
 var baseRenderWeather = window.renderWeather;
 window.renderWeather = function(j, stale){ baseRenderWeather(j, stale); insertAirRow(); };
 function insertAirRow(){
@@ -83,7 +83,7 @@ function insertAirRow(){
   st.insertAdjacentHTML("afterend", airChips());
   fitWeather();
 }
-// Αν δεν χωράει, κρύβονται οι τελευταίες μέρες της πρόγνωσης (μένουν τουλάχιστον 3)
+// If it does not fit, the last forecast days are hidden (at least 3 remain)
 function fitWeather(){
   var body=$("w-body"), days=body.querySelectorAll(".w-d"), n=days.length;
   for(var i=0;i<n;i++) days[i].style.display="";
@@ -93,29 +93,29 @@ function drawAir(stale){
   insertAirRow();
   if(!AIR) return;
   var c=AIR.current, a=aqiLevel(c.european_aqi), u=uvLevel(AIR.daily_uv_max||0);
-  $("aq-upd").textContent = stale ? "παλιά δεδομένα" : "ενημ. "+hm(new Date());
+  $("aq-upd").textContent = stale ? _t("παλιά δεδομένα") : _t("ενημ. ")+hm(new Date());
   var pol = Object.keys(POLLEN).filter(function(k){ return (c[k]||0)>=1; }).map(function(k){
-    var l=pollenLevel(c[k]); return '<div class="row"><i class="dot '+l[1]+'"></i><span>Γύρη: '+POLLEN[k]+'</span><span>'+l[0]+'</span></div>';
+    var l=pollenLevel(c[k]); return '<div class="row"><i class="dot '+l[1]+_t('"></i><span>Γύρη: ')+POLLEN[k]+'</span><span>'+l[0]+'</span></div>';
   }).join("");
   $("aq-body").innerHTML =
     '<div class="aq-big"><i class="dot '+a[1]+'" style="width:1rem;height:1rem;align-self:center"></i><b>'+Math.round(c.european_aqi)+'</b><span>'+a[0]+'</span></div>'+
     '<div class="aq-note">'+a[2]+'</div>'+
     '<div class="aq-rows">'+
-      '<div class="row"><span>Σωματίδια PM2.5</span><span>'+Math.round(c.pm2_5)+' μg/m³</span></div>'+
-      '<div class="row"><span>Σωματίδια PM10</span><span>'+Math.round(c.pm10)+' μg/m³</span></div>'+
-      (c.ozone!=null ? '<div class="row"><span>Όζον</span><span>'+Math.round(c.ozone)+' μg/m³</span></div>' : '')+
-      '<div class="row"><i class="dot '+u[1]+'"></i><span>UV τώρα / μέγιστο</span><span>'+
-        (Math.round((c.uv_index||0)*10)/10).toString().replace(".",",")+' / '+(Math.round((AIR.daily_uv_max||0)*10)/10).toString().replace(".",",")+
-        (AIR.daily_uv_at ? ' στις '+AIR.daily_uv_at : '')+'</span></div>'+
-      (pol || '<div class="row"><i class="dot ok"></i><span>Γύρη</span><span>Καμία</span></div>')+
+      _t('<div class="row"><span>Σωματίδια PM2.5</span><span>')+Math.round(c.pm2_5)+_t(' μg/m³</span></div>')+
+      _t('<div class="row"><span>Σωματίδια PM10</span><span>')+Math.round(c.pm10)+_t(' μg/m³</span></div>')+
+      (c.ozone!=null ? _t('<div class="row"><span>Όζον</span><span>')+Math.round(c.ozone)+_t(' μg/m³</span></div>') : '')+
+      '<div class="row"><i class="dot '+u[1]+_t('"></i><span>UV τώρα / μέγιστο</span><span>')+
+        (Math.round((c.uv_index||0)*10)/10).toString().replace(".",DEC)+' / '+(Math.round((AIR.daily_uv_max||0)*10)/10).toString().replace(".",DEC)+
+        (AIR.daily_uv_at ? _t(' στις ')+AIR.daily_uv_at : '')+'</span></div>'+
+      (pol || _t('<div class="row"><i class="dot ok"></i><span>Γύρη</span><span>Καμία</span></div>'))+
     '</div>';
 }
 
-// Ειδήσεις: αυτόματη κύλιση, ήρεμη και αναγνώσιμη (HIG motion.md, accessibility.md):
-// - ο τίτλος μένει ακίνητος NEWS_READ_MS για ανάγνωση, κινείται μόνο η μετάβαση (NEWS_MOVE_MS, ease-in-out)
-// - στο τέλος η στήλη σβήνει απαλά και ξαναφαίνεται από την αρχή, αντί για γρήγορο γύρισμα προς τα πάνω
-// - άγγιγμα = σταματάει αμέσως, ξαναξεκινάει μετά από NEWS_PAUSE_MS χωρίς άγγιγμα
-// - με "μείωση κίνησης" στο σύστημα η αυτόματη κύλιση είναι κλειστή
+// News: automatic scrolling, calm and readable (HIG motion.md, accessibility.md):
+// - the headline stays still for NEWS_READ_MS for reading, only the transition moves (NEWS_MOVE_MS, ease-in-out)
+// - at the end the column fades out gently and reappears from the top, instead of quickly rolling back up
+// - a touch stops it at once, and it restarts after NEWS_PAUSE_MS without a touch
+// - with "reduce motion" set on the system, automatic scrolling is off
 var NEWS_READ_MS = 8000, NEWS_MOVE_MS = 1100, NEWS_PAUSE_MS = 60000, newsPausedUntil = 0, newsAnim = 0;
 var reduceMotion = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
 function ease(t){ return t<.5 ? 4*t*t*t : 1-Math.pow(-2*t+2,3)/2; }   // ease-in-out cubic
@@ -151,23 +151,23 @@ if(!reduceMotion) setInterval(function(){
   newsRestart(b);
 }, NEWS_READ_MS + NEWS_MOVE_MS);
 
-/* ---------- 2. Εφημερεύοντα φαρμακεία ---------- */
+/* ---------- 2. On-duty pharmacies ---------- */
 var PHARM = [];
 function niceHours(s){
   return String(s||"").replace(/(\d{1,2})\s*ΠΡΩΙ/g, function(m,n){ return pad(+n)+":00"; })
     .replace(/(\d{1,2})\s*(ΒΡΑΔΥ|ΑΠΟΓΕΥΜΑ)/g, function(m,n){ return (+n===12?12:+n+12)+":00"; })
     .replace(/(\d{1,2})\s*ΜΕΣΗΜΕΡΙ/g, function(m,n){ return pad(+n)+":00"; })
-    .replace(/\s*ΕΠΟΜΕΝΗΣ/g," (επόμενης)").replace(/\s*-\s*/g," - ");
+    .replace(/\s*ΕΠΟΜΕΝΗΣ/g,_t(" (επόμενης)")).replace(/\s*\(επόμενης\)/,_t(" (επόμενης)")).replace(/\s*-\s*/g," - ");
 }
-// Πηγή: vrisko.gr (η σελίδα της περιοχής σου ορίζεται στο dashboard-config.js, LOCAL.PHARM_URL). Το fsa-efimeries.gr του συλλόγου έχει πιστοποιητικό
-// (Sectigo Root R46) που το Android 8 δεν αναγνωρίζει, οπότε από το tablet δεν ανοίγει.
+// Source: vrisko.gr (the page for your area is set in dashboard-config.js, LOCAL.PHARM_URL). The association's fsa-efimeries.gr has a certificate
+// (Sectigo Root R46) that Android 8 does not recognise, so it does not open on the tablet.
 var PHARM_URL = (window.LOCAL && LOCAL.PHARM_URL) || "";
 function distKm(lat, lon){
   var R=6371, dLat=(lat-L.lat)*Math.PI/180, dLon=(lon-L.lon)*Math.PI/180;
   var a=Math.sin(dLat/2)*Math.sin(dLat/2)+Math.cos(L.lat*Math.PI/180)*Math.cos(lat*Math.PI/180)*Math.sin(dLon/2)*Math.sin(dLon/2);
   return 2*R*Math.asin(Math.sqrt(a));
 }
-function distFmt(km){ return km<1 ? Math.round(km*100)*10+" μ." : (Math.round(km*10)/10).toString().replace(".",",")+" χλμ."; }
+function distFmt(km){ return km<1 ? Math.round(km*100)*10+_t(" μ.") : (Math.round(km*10)/10).toString().replace(".",DEC)+_t(" χλμ."); }
 function parsePharm(html){
   var doc=new DOMParser().parseFromString(html, "text/html"), out=[], seen={};
   [].forEach.call(doc.querySelectorAll(".duty-container"), function(c){
@@ -184,46 +184,46 @@ function parsePharm(html){
     out.push({ name:name, hours:hours.replace(/\s*-\s*/g," - "), addr:addr, area:area, tel: telA ? telA.getAttribute("data-tel") : "",
       open: tags.indexOf("Ανοιχτό")>=0, duty:duty, km:km, dist: km==null ? "" : distFmt(km) });
   });
-  // πρώτα τα εφημερεύοντα (το ανοιχτό τώρα πρώτο), μετά όσα έχουν διευρυμένο ωράριο, κατά απόσταση
+  // on-duty ones first (open now at the top), then those with extended hours, by distance
   out.sort(function(a,b){ var sa=(a.duty?0:2)+(a.open?0:1), sb=(b.duty?0:2)+(b.open?0:1); return sa-sb || (a.km||99)-(b.km||99); });
   return out;
 }
 function loadPharm(){
   if(DEMO){
-    PHARM=[{addr:"Οδός Παραδείγματος 12",dist:"450 μ.",area:"Κέντρο",name:"Φαρμακείο Παπαδόπουλου",hours:"08:00 - 21:00",tel:"2100000000",open:true,duty:true},
-           {addr:"Λεωφόρος Δοκιμής 40",dist:"1,8 χλμ.",area:"Κέντρο",name:"Φαρμακείο Γεωργίου",hours:"21:00 - 08:00 (επόμενης)",tel:"2100000001",open:false,duty:true}];
+    PHARM=[{addr:_t("Οδός Παραδείγματος 12"),dist:_t("450 μ."),area:_t("Κέντρο"),name:_t("Φαρμακείο Παπαδόπουλου"),hours:"08:00 - 21:00",tel:"2100000000",open:true,duty:true},
+           {addr:_t("Λεωφόρος Δοκιμής 40"),dist:_t("1,8 χλμ."),area:_t("Κέντρο"),name:_t("Φαρμακείο Γεωργίου"),hours:"21:00 - 08:00 (επόμενης)",tel:"2100000001",open:false,duty:true}];
     drawPharm(); return;
   }
-  if(!PHARM_URL){ $("ph-body").innerHTML='<div class="muted">Όρισε τη σελίδα της περιοχής σου (vrisko.gr) στο dashboard-config.js, LOCAL.PHARM_URL.</div>'; return; }
+  if(!PHARM_URL){ $("ph-body").innerHTML=_t('<div class="muted">Όρισε τη σελίδα της περιοχής σου (vrisko.gr) στο dashboard-config.js, LOCAL.PHARM_URL.</div>'); return; }
   fetchT(PHARM_URL, {}, 20000).then(function(r){ return r.text(); }).then(function(t){
     var list=parsePharm(t);
-    if(!list.length) throw new Error("κενή λίστα");
+    if(!list.length) throw new Error(_t("κενή λίστα"));
     PHARM=list; store("pharm", list); drawPharm();
   }).catch(function(e){
     var c=load("pharm");
     if(c && Date.now()-c.t < 12*3600000){ PHARM=c.v; drawPharm(true); }
-    else { PHARM=[]; $("ph-body").innerHTML='<div class="err">Δεν φορτώθηκαν τα φαρμακεία ('+esc(e.message)+'). Τηλ. 1434.</div>'; drawNight(); }
+    else { PHARM=[]; $("ph-body").innerHTML=_t('<div class="err">Δεν φορτώθηκαν τα φαρμακεία (')+esc(e.message)+_t('). Τηλ. 1434.</div>'); drawNight(); }
   });
 }
 function telFmt(t){ return /^\d{10}$/.test(t) ? t.slice(0,5)+" "+t.slice(5) : t; }
 function drawPharm(stale){
-  $("ph-upd").textContent = stale ? "παλιά δεδομένα" : CONFIG.LOCATION.name+" · ενημ. "+hm(new Date());
+  $("ph-upd").textContent = stale ? _t("παλιά δεδομένα") : CONFIG.LOCATION.name+_t(" · ενημ. ")+hm(new Date());
   $("ph-body").innerHTML = PHARM.slice(0, EXTRA.pharmShow).map(function(p){
     return '<div class="ph-item">'+
       '<div class="ph-name">'+esc(p.name)+'</div><div class="ph-tel">'+esc(telFmt(p.tel))+'</div>'+
       '<div class="ph-addr">'+esc(p.addr)+(p.area?' · '+esc(p.area):'')+'</div><div class="ph-dist">'+esc(p.dist)+'</div>'+
-      '<div class="ph-hours">'+(p.open?'<b>Ανοιχτό τώρα</b> · ':'')+(p.duty?'Εφημερία ':'Διευρυμένο ωράριο ')+esc(niceHours(p.hours))+'</div>'+
+      '<div class="ph-hours">'+(p.open?_t('<b>Ανοιχτό τώρα</b> · '):'')+(p.duty?_t('Εφημερία '):_t('Διευρυμένο ωράριο '))+esc(niceHours(p.hours))+'</div>'+
     '</div>';
-  }).join("") || '<div class="muted">Δεν βρέθηκε ανοιχτό φαρμακείο. Τηλ. 1434.</div>';
-  // κράτα όσα χωράνε ολόκληρα
+  }).join("") || _t('<div class="muted">Δεν βρέθηκε ανοιχτό φαρμακείο. Τηλ. 1434.</div>');
+  // keep those that fit completely
   var body=$("ph-body"), items=body.querySelectorAll(".ph-item"), n=items.length;
   while(body.scrollHeight>body.clientHeight+1 && n>1){ n--; items[n].style.display="none"; }
   drawNight();
 }
 
-/* ---------- 3. Οθόνες με σύρσιμο: 0 κύρια, 1 φαρμακεία + αέρας, 2 ημερολόγιο μήνα, 3 έξω (dashboard-outdoor.js) ---------- */
+/* ---------- 3. Swipeable screens: 0 main, 1 pharmacies + air, 2 month calendar, 3 outdoors (dashboard-outdoor.js) ---------- */
 var root=document.documentElement, backTimer=null, SCREENS=4, curScreen=0;
-function locked(){ return /\bcommute\b/.test(document.body.className); }   // πρωινή γραφείου: μόνο η κύρια οθόνη
+function locked(){ return /\bcommute\b/.test(document.body.className); }   // office morning: main screen only
 function setScreen(n){
   n = Math.max(0, Math.min(SCREENS-1, +n||0));
   if(locked()) n = 0;
@@ -235,7 +235,7 @@ function setScreen(n){
   if(typeof window.onScreenShown==="function") window.onScreenShown(n);
   if(n) backTimer=setTimeout(function(){ setScreen(0); }, EXTRA.screen2BackAfterMin*60000);
 }
-// κάθε άγγιγμα σε δευτερεύουσα οθόνη μεταθέτει την αυτόματη επιστροφή
+// any touch on a secondary screen postpones the automatic return
 document.addEventListener("touchstart", function(){ if(curScreen){ clearTimeout(backTimer); backTimer=setTimeout(function(){ setScreen(0); }, EXTRA.screen2BackAfterMin*60000); } }, {passive:true});
 function fitAll(){ if(PHARM.length) drawPharm(); }
 var sx=0, sy=0, st=0;
@@ -244,7 +244,7 @@ document.addEventListener("touchend", function(e){
   var t=e.changedTouches[0], dx=t.clientX-sx, dy=t.clientY-sy;
   if(Date.now()-st>800 || Math.abs(dx)<90 || Math.abs(dy)>Math.abs(dx)*0.6) return;
   if(locked()) return;
-  if(/\bmap-open\b/.test(root.className)) return;   // στον χάρτη λεωφορείων το σύρσιμο μετακινεί τον χάρτη
+  if(/\bmap-open\b/.test(root.className)) return;   // on the bus map, swiping moves the map
   if(body.className.indexOf("night")>=0 && !/\bawake\b/.test(root.className)) return;
   setScreen(curScreen + (dx<0 ? 1 : -1));
 }, {passive:true});
@@ -255,7 +255,7 @@ $("pager").addEventListener("click", function(e){
   setScreen(i>=0 && i!==curScreen ? i : (curScreen+1)%SCREENS);
 });
 
-/* ---------- 4. Νυχτερινή οθόνη ---------- */
+/* ---------- 4. Night screen ---------- */
 var awakeTimer=null;
 $("nightv").addEventListener("click", function(){
   if(!/\bawake\b/.test(root.className)) root.className+=" awake";
@@ -271,52 +271,52 @@ function drawNight(){
   if(w && w.current){
     var wi=wInfo(w.current.weather_code, w.current.is_day), D=w.daily, k=d.getHours()<12?0:1;
     var tw = D && D.time[k] ? wInfo(D.weather_code[k],1) : null;
-    $("nv-wx").textContent = wi.icon+" "+Math.round(w.current.temperature_2m)+"° τώρα"+
-      (tw ? "   ·   "+(k===0?"σήμερα ":"αύριο ")+tw.icon+" "+Math.round(D.temperature_2m_max[k])+"° / "+Math.round(D.temperature_2m_min[k])+"°" : "");
+    $("nv-wx").textContent = wi.icon+" "+Math.round(w.current.temperature_2m)+_t("° τώρα")+
+      (tw ? "   ·   "+(k===0?_t("σήμερα "):_t("αύριο "))+tw.icon+" "+Math.round(D.temperature_2m_max[k])+"° / "+Math.round(D.temperature_2m_min[k])+"°" : "");
   }
   var p=PHARM.filter(function(x){ return x.open && x.duty; })[0];
   if(!p) p=PHARM.filter(function(x){ return x.duty && /επόμενης/.test(x.hours); })[0];
-  $("nv-ph").textContent = p ? "💊 Εφημερεύει: "+p.name+", "+p.addr+(p.dist?" ("+p.dist+")":"")+" · "+telFmt(p.tel)+" · "+niceHours(p.hours) : "";
-  // μικρή μετακίνηση κάθε λεπτό, για να μην «καίγεται» η οθόνη
+  $("nv-ph").textContent = p ? _t("💊 Εφημερεύει: ")+p.name+", "+p.addr+(p.dist?" ("+p.dist+")":"")+" · "+telFmt(p.tel)+" · "+niceHours(p.hours) : "";
+  // small shift every minute, to avoid screen burn-in
   $("nv-inner").style.transform="translate("+(Math.round(Math.random()*40)-20)+"px,"+(Math.round(Math.random()*30)-15)+"px)";
 }
 
-/* ---------- 5. Εντολές από το Telegram ----------
-   Μόνο από το δικό σου chat (TELEGRAM.chatId). Κάθε 20 δευτ. το tablet ρωτάει το bot για νέα μηνύματα.
-   refresh / ανανέωση : ξαναφορτώνει όλο το dashboard
-   status / κατάσταση : απαντά με μπαταρία, ώρα λειτουργίας, θερμοκρασία
-   Δουλεύει μόνο όσο είναι ανοιχτό το dashboard στο tablet. */
+/* ---------- 5. Telegram commands ----------
+   Only from your own chat (TELEGRAM.chatId). Every 20 sec the tablet asks the bot for new messages.
+   refresh / ανανέωση : reloads the whole dashboard
+   status / κατάσταση : replies with battery, uptime, temperature
+   Works only while the dashboard is open on the tablet. */
 var TG_CMD_EVERY = 20000;
 function tgApi(method, params){
   var q=Object.keys(params||{}).map(function(k){ return k+"="+encodeURIComponent(params[k]); }).join("&");
   return fetchT("https://api.telegram.org/bot"+TELEGRAM.botToken+"/"+method+(q?"?"+q:""), {}, 15000).then(function(r){ return r.json(); });
 }
-// Κουμπιά κάτω από το chat (μένουν μόνιμα). Το κείμενο κάθε κουμπιού είναι η εντολή, με ένα emoji μπροστά.
-// Η επαναφορά και η αναβάθμιση δεν είναι εδώ, για να μην πατηθούν κατά λάθος: είναι στο μενού "/".
+// Buttons below the chat (always visible). The text of each button is the command, with an emoji in front.
+// Rollback and upgrade are not here, so they are not pressed by accident: they are in the "/" menu.
 var TG_KEYS = { keyboard: [
-  ["📸 Οθόνη", "📷 Κάμερα", "🎥 Βίντεο"],
-  ["✅ Κατάσταση", "❤️ Υγεία", "🔄 Ανανέωση"],
-  ["🌱 Πότισμα", "🏃 Τρέξιμο", "🌍 Σεισμοί"],
-  ["✈️ Αεροπλάνα", "⬇️ Ενημέρωση", "❓ Βοήθεια"]
+  [_t("📸 Οθόνη"), _t("📷 Κάμερα"), _t("🎥 Βίντεο")],
+  [_t("✅ Κατάσταση"), _t("❤️ Υγεία"), _t("🔄 Ανανέωση")],
+  [_t("🌱 Πότισμα"), _t("🏃 Τρέξιμο"), _t("🌍 Σεισμοί")],
+  [_t("✈️ Αεροπλάνα"), _t("⬇️ Ενημέρωση"), _t("❓ Βοήθεια")]
 ], resize_keyboard: true, is_persistent: true };
-// Το μενού "/" του Telegram δέχεται μόνο λατινικά ονόματα: κάθε όνομα είναι ήδη εντολή που καταλαβαίνει το dashboard.
+// Telegram's "/" menu accepts only Latin names: each name is already a command the dashboard understands.
 var TG_MENU = [
-  ["screenshot", "📸 Φωτογραφία της οθόνης"], ["camera", "📷 Φωτογραφία δωματίου"], ["video", "🎥 Βίντεο δωματίου, 10 δευτ."],
-  ["status", "✅ Κατάσταση dashboard"], ["health", "❤️ Μπαταρία, μνήμη, Wi-Fi του tablet"], ["refresh", "🔄 Ξαναφόρτωμα του dashboard"],
-  ["water", "🌱 Χρειάζεται πότισμα;"], ["run", "🏃 Καιρός για τρέξιμο"], ["quakes", "🌍 Πρόσφατοι σεισμοί"], ["planes", "✈️ Αεροπλάνα από πάνω"],
-  ["timer", "⏱ Αντίστροφη μέτρηση: timer 10 (λεπτά), timer stop"],
-  ["update", "⬇️ Νέα έκδοση του dashboard από το GitHub"], ["rollback", "↩️ Επιστροφή στην προηγούμενη έκδοση του dashboard"],
-  ["upgrade", "⬆️ Νέα έκδοση της εφαρμογής (θέλει πάτημα στο tablet)"], ["help", "❓ Όλες οι εντολές"]
+  ["screenshot", _t("📸 Φωτογραφία της οθόνης")], ["camera", _t("📷 Φωτογραφία δωματίου")], ["video", _t("🎥 Βίντεο δωματίου, 10 δευτ.")],
+  ["status", _t("✅ Κατάσταση dashboard")], ["health", _t("❤️ Μπαταρία, μνήμη, Wi-Fi του tablet")], ["refresh", _t("🔄 Ξαναφόρτωμα του dashboard")],
+  ["water", _t("🌱 Χρειάζεται πότισμα;")], ["run", _t("🏃 Καιρός για τρέξιμο")], ["quakes", _t("🌍 Πρόσφατοι σεισμοί")], ["planes", _t("✈️ Αεροπλάνα από πάνω")],
+  ["timer", _t("⏱ Αντίστροφη μέτρηση: timer 10 (λεπτά), timer stop")],
+  ["update", _t("⬇️ Νέα έκδοση του dashboard από το GitHub")], ["rollback", _t("↩️ Επιστροφή στην προηγούμενη έκδοση του dashboard")],
+  ["upgrade", _t("⬆️ Νέα έκδοση της εφαρμογής (θέλει πάτημα στο tablet)")], ["help", _t("❓ Όλες οι εντολές")]
 ];
-var TG_HELP = "Πάτα ένα κουμπί από κάτω ή γράψε την εντολή:\n" +
-  "📸 οθόνη · 📷 κάμερα · 🎥 βίντεο\n✅ κατάσταση · ❤️ υγεία · 🔄 ανανέωση\n🌱 πότισμα · 🏃 τρέξιμο · 🌍 σεισμοί · ✈️ αεροπλάνα\n" +
-  "⏱ timer 10 (αντίστροφη μέτρηση 10 λεπτών) · timer stop\n" +
-  "⬇️ ενημέρωση (dashboard) · ↩️ επαναφορά · ⬆️ αναβάθμιση (εφαρμογή)\nΌλες υπάρχουν και στο μενού / δίπλα στο πεδίο κειμένου." +
-  (window.SECRETS && SECRETS.GEMINI_KEY && window.CONFIG && CONFIG.AI && CONFIG.AI.telegram ?"\n🤖 Ό,τι άλλο γράψεις, απαντά το Gemini. «ξέχνα» = νέα συζήτηση." : "");
+var TG_HELP = _t("Πάτα ένα κουμπί από κάτω ή γράψε την εντολή:\n") +
+  _t("📸 οθόνη · 📷 κάμερα · 🎥 βίντεο\n✅ κατάσταση · ❤️ υγεία · 🔄 ανανέωση\n🌱 πότισμα · 🏃 τρέξιμο · 🌍 σεισμοί · ✈️ αεροπλάνα\n") +
+  _t("⏱ timer 10 (αντίστροφη μέτρηση 10 λεπτών) · timer stop\n") +
+  _t("⬇️ ενημέρωση (dashboard) · ↩️ επαναφορά · ⬆️ αναβάθμιση (εφαρμογή)\nΌλες υπάρχουν και στο μενού / δίπλα στο πεδίο κειμένου.") +
+  (window.SECRETS && SECRETS.GEMINI_KEY && window.CONFIG && CONFIG.AI && CONFIG.AI.telegram ?_t("\n🤖 Ό,τι άλλο γράψεις, απαντά το Gemini. «ξέχνα» = νέα συζήτηση.") : "");
 function tgReply(text){ return tgApi("sendMessage", { chat_id:TELEGRAM.chatId, text:text, reply_markup:JSON.stringify(TG_KEYS) }).catch(function(){}); }
-// Το μενού "/" ορίζεται μία φορά (και ξανά μόνο αν αλλάξει η λίστα)
+// The "/" menu is set once (and again only if the list or language changes)
 function tgSetMenu(){
-  var ver = "m" + TG_MENU.length + "-2";
+  var ver = "m" + TG_MENU.length + "-2" + (LANG === "el" ? "" : "-" + LANG);
   try{ if(localStorage.getItem("hcc_tg_menu") === ver) return; }catch(e){}
   tgApi("setMyCommands", { commands: JSON.stringify(TG_MENU.map(function(c){ return { command:c[0], description:c[1] }; })) })
     .then(function(j){ if(j && j.ok) try{ localStorage.setItem("hcc_tg_menu", ver); }catch(e){} }).catch(function(){});
@@ -331,59 +331,59 @@ function pollTelegram(){
     j.result.forEach(function(u){
       tgOffset = u.update_id+1;
       var m=u.message; if(!m || String(m.chat.id)!==String(TELEGRAM.chatId) || !m.text) return;
-      if(Date.now()/1000 - m.date > 600) return;   // αγνόησε παλιά μηνύματα (π.χ. μετά από reboot)
+      if(Date.now()/1000 - m.date > 600) return;   // ignore old messages (e.g. after a reboot)
       // "📸 Οθόνη" -> "οθόνη", "/screenshot@bot" -> "screenshot"
       raws.push(m.text.trim());
       cmds.push(m.text.trim().replace(/^[^A-Za-z0-9Ͱ-Ͽἀ-῿\/]+/, "").replace(/^\//, "").replace(/@\S+$/, "").trim().toLowerCase());
     });
     if(!cmds.length) return;
-    // επιβεβαίωση στο Telegram ότι διαβάστηκαν, ώστε να μην ξανατρέξουν μετά το reload
+    // confirm to Telegram that they were read, so they do not run again after the reload
     return tgApi("getUpdates", { offset:tgOffset, timeout:0 }).then(function(){
       return tgHandle(cmds[cmds.length-1], raws[raws.length-1]);
     });
   }).catch(function(){}).then(function(){ tgBusy=false; });
 }
-// Εκτελεί μία εντολή. c: η εντολή καθαρή (π.χ. "οθόνη"), raw: το μήνυμα όπως γράφτηκε (για το AI).
+// Runs one command. c: the clean command (e.g. "screen"), raw: the message as typed (for the AI).
 function tgHandle(c, raw){
       if(/^(refresh|reload|ανανέωση|ανανεωση)$/.test(c)){
-        return tgReply("🔄 Ανανεώνεται το dashboard...").then(function(){ location.reload(); });
+        return tgReply(_t("🔄 Ανανεώνεται το dashboard...")).then(function(){ location.reload(); });
       }
       if(/^(status|κατάσταση|κατασταση)$/.test(c)){
         var w=load("weather"), t=w&&w.v&&w.v.current ? Math.round(w.v.current.temperature_2m)+"°" : "-";
         var up=Math.round((Date.now()-START_T)/60000);
-        var msg="✅ Το dashboard τρέχει εδώ και "+(up<60?up+" λεπτά":Math.floor(up/60)+" ώρ. "+(up%60)+" λ.")+"\n🌡️ Έξω: "+t;
+        var msg=_t("✅ Το dashboard τρέχει εδώ και ")+(up<60?up+_t(" λεπτά"):Math.floor(up/60)+_t(" ώρ. ")+(up%60)+_t(" λ."))+_t("\n🌡️ Έξω: ")+t;
         var bat = navigator.getBattery ? navigator.getBattery() : Promise.resolve(null);
         return bat.then(function(b){
-          if(b) msg+="\n🔋 Μπαταρία: "+Math.round(b.level*100)+"%"+(b.charging?" (φορτίζει)":"");
-          // γραμμές από άλλα αρχεία (π.χ. φωτογραφίες iCloud): window.statusLines = [function(){ return "κείμενο" }]
+          if(b) msg+=_t("\n🔋 Μπαταρία: ")+Math.round(b.level*100)+"%"+(b.charging?_t(" (φορτίζει)"):"");
+          // lines from other files (e.g. iCloud photos): window.statusLines = [function(){ return "text" }]
           (window.statusLines||[]).forEach(function(f){ try{ var t=f(); if(t) msg+="\n"+t; }catch(e){} });
           return tgReply(msg);
         });
       }
-      // εντολές από άλλα αρχεία (π.χ. dashboard-outdoor.js): window.tgCommand(c) επιστρέφει κείμενο ή Promise
+      // commands from other files (e.g. dashboard-outdoor.js): window.tgCommand(c) returns text or a Promise
       var ext = typeof window.tgCommand==="function" ? window.tgCommand(c) : null;
       if(ext) return Promise.resolve(ext).then(function(t){ return t ? tgReply(t) : null; });
       if(/^(βοήθεια|βοηθεια|help|start|εντολές|εντολες)$/.test(c)) return tgReply(TG_HELP);
-      // ό,τι δεν είναι εντολή πάει στο AI (dashboard-ai.js), αν έχει οριστεί κλειδί
-      if(window.aiChat && raw && CONFIG.AI && CONFIG.AI.telegram){   // κλειστό: το AI είναι μόνο τοπικά στο tablet
+      // anything that is not a command goes to the AI (dashboard-ai.js), if a key is set
+      if(window.aiChat && raw && CONFIG.AI && CONFIG.AI.telegram){   // off: the AI is only local on the tablet
         tgApi("sendChatAction", { chat_id:TELEGRAM.chatId, action:"typing" }).catch(function(){});
         return window.aiChat(raw).then(function(t){ return t ? tgReply(t) : null; });
       }
-      return tgReply("Δεν την ξέρω αυτή. " + TG_HELP);
+      return tgReply(_t("Δεν την ξέρω αυτή. ") + TG_HELP);
 }
-// Για το AI: τρέχει μια εντολή σαν να την έγραψες εσύ
+// For the AI: runs a command as if you had typed it
 window.tgRun = function(c){ return tgHandle(c, ""); };
 var START_T = Date.now();
 
-/* ---------- εκκίνηση ---------- */
+/* ---------- start-up ---------- */
 setInterval(pollTelegram, TG_CMD_EVERY); setTimeout(pollTelegram, 5000);
 if(!DEMO && typeof TELEGRAM!=="undefined" && TELEGRAM.botToken) setTimeout(tgSetMenu, 8000);
 loadAir(); loadPharm(); drawNight();
 setInterval(loadAir, EXTRA.airEveryMin*60000);
 setInterval(loadPharm, EXTRA.pharmEveryMin*60000);
 setInterval(drawNight, 60000);
-// δοκιμή: ?night=1 δείχνει τη νυχτερινή οθόνη, ?screen=2 ή 3 τις άλλες οθόνες
+// testing: ?night=1 shows the night screen, ?screen=2 or 3 the other screens
 if(/[?&]night=1/.test(location.search)) setInterval(function(){ if(body.className.indexOf("night")<0) body.className+=" night"; }, 500);
 var mS=/[?&]screen=(\d)/.exec(location.search); if(mS) setScreen(+mS[1]-1);
-window.setScreen = setScreen;   // η κορνίζα (dashboard-frame.js) γυρίζει στην κύρια οθόνη όταν ανοίγει το dashboard
+window.setScreen = setScreen;   // the photo frame (dashboard-frame.js) returns to the main screen when the dashboard opens
 })();

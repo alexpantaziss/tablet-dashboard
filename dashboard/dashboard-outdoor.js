@@ -1,50 +1,50 @@
-/* dashboard-outdoor.js: οθόνη 4 "Έξω". Πότισμα, τρέξιμο, αεροπλάνα, σεισμοί.
-   Όλες οι παράμετροι έχουν προεπιλογές εδώ και αλλάζουν από το dashboard-config.js:
-   LOCAL.CONFIG.GARDEN, .RUN, .PLANES, .QUAKES (βάζεις μόνο όσα θες να αλλάξεις).
-   Θέση σπιτιού: CONFIG.LOCATION.
-   Πηγές: Open-Meteo (καιρός, εδαφική υγρασία, ποιότητα αέρα), adsb.lol με εφεδρεία το OpenSky (αεροσκάφη),
-   adsbdb.com (διαδρομή ανά callsign), EMSC seismicportal.eu (σεισμοί). Καμία δεν θέλει κλειδί. */
+/* dashboard-outdoor.js: screen 4 "Outdoors". Watering, running, planes, earthquakes.
+   All parameters have defaults here and can be changed from dashboard-config.js:
+   LOCAL.CONFIG.GARDEN, .RUN, .PLANES, .QUAKES (include only what you want to change).
+   Home location: CONFIG.LOCATION.
+   Sources: Open-Meteo (weather, soil moisture, air quality), adsb.lol with OpenSky as fallback (aircraft),
+   adsbdb.com (route per callsign), EMSC seismicportal.eu (earthquakes). None needs a key. */
 (function(){
 "use strict";
 function cfg(name, def){ var o = CONFIG[name] || {}, r = {}; for(var k in def) r[k] = (k in o) ? o[k] : def[k]; return r; }
 
 var GARDEN = cfg("GARDEN", {
-  kc: 0.8,              // φυτικός συντελεστής (γκαζόν/κήπος)
-  days: 3,              // πόσες μέρες πίσω μετράει το ισοζύγιο
-  rainEff: 0.8,         // ποσοστό της βροχής που φτάνει στις ρίζες
-  rainMinMm: 2,         // βροχές κάτω από αυτό δεν μετράνε
-  rainProb: 60, rainMm: 3,   // "έρχεται βροχή": πιθανότητα > 60% ΚΑΙ πάνω από 3 mm στις επόμενες 24 ώρες
-  minDeficitMm: 3,      // έλλειμμα κάτω από αυτό: δεν χρειάζεται πότισμα
-  soilWet: 0.30,        // εδαφική υγρασία 3-9 cm (m³/m³) από την οποία θεωρείται υγρό
-  windMax: 20,          // km/h, πάνω από αυτό το νερό χάνεται
+  kc: 0.8,              // crop coefficient (lawn/garden)
+  days: 3,              // how many days back the balance covers
+  rainEff: 0.8,         // share of the rain that reaches the roots
+  rainMinMm: 2,         // rainfall below this does not count
+  rainProb: 60, rainMm: 3,   // "rain is coming": probability > 60% AND more than 3 mm in the next 24 hours
+  minDeficitMm: 3,      // deficit below this: no watering needed
+  soilWet: 0.30,        // soil moisture 3-9 cm (m³/m³) from which it counts as wet
+  windMax: 20,          // km/h, above this the water is wasted
   morning: ["06:00", "09:00"], evening: ["18:00", "21:00"],
   frostC: 2
 });
 var RUN = cfg("RUN", {
   from: "06:00", to: "21:00", hours: 12,
-  idealMin: 8, idealMax: 15, perDegree: 3,   // ποινή ανά βαθμό έξω από το ιδανικό
-  hot: 25, hotPer: 5, cold: 3, coldPer: 4,   // επιπλέον ποινή πάνω από 25° / κάτω από 3°
-  dew: 18, dewPer: 6,                        // σημείο δρόσου
+  idealMin: 8, idealMax: 15, perDegree: 3,   // penalty per degree outside the ideal range
+  hot: 25, hotPer: 5, cold: 3, coldPer: 4,   // extra penalty above 25° / below 3°
+  dew: 18, dewPer: 6,                        // dew point
   wind: 25, windPer: 1.5,                    // km/h
-  rain: 40, rainPer: 0.8,                    // πιθανότητα βροχής %
+  rain: 40, rainPer: 0.8,                    // chance of rain %
   uv: 6, uvPer: 6,
   aqi: 60, aqiPer: 1,                        // European AQI
-  darkPenalty: 10                            // ώρες χωρίς φως μέρας
+  darkPenalty: 10                            // hours without daylight
 });
 var PLANES = cfg("PLANES", {
   radiusKm: 15, everySec: 90,
-  dailyCap: 400,        // κλήσεις adsb.lol την ημέρα (όριο τους: 500). Μετά: OpenSky
-  airport: { name: "ΑΘΗ", lat: 37.9364, lon: 23.9445, km: 25, ft: 6000, vs: 300 }
+  dailyCap: 400,        // adsb.lol calls per day (their limit: 500). After that: OpenSky
+  airport: { name: _t("ΑΘΗ"), lat: 37.9364, lon: 23.9445, km: 25, ft: 6000, vs: 300 }
 });
 var QUAKES = cfg("QUAKES", {
   maxRadiusDeg: 3, minMag: 3.0, days: 7, everyMin: 5, show: 5,
-  bannerMag: 4.0, bannerKm: 150,      // banner σε όλες τις οθόνες
-  telegramMag: 4.5, telegramKm: 100,  // και μήνυμα στο Telegram
-  windowMin: 60                       // μόνο για σεισμούς της τελευταίας ώρας
+  bannerMag: 4.0, bannerKm: 150,      // banner on every screen
+  telegramMag: 4.5, telegramKm: 100,  // and a Telegram message
+  windowMin: 60                       // only for earthquakes in the last hour
 });
 var HOME = CONFIG.LOCATION, root = document.documentElement;
 
-/* ---------- στυλ ---------- */
+/* ---------- styles ---------- */
 var css =
   "html.s4 main{display:none}" +
   "#screen4{display:none;flex:1;min-height:0;gap:.875rem;grid-template-columns:1fr 1.12fr;grid-template-rows:1fr 1fr}" +
@@ -58,14 +58,14 @@ var css =
   ".o-alert{display:flex;align-items:center;gap:.5rem;font-size:1.0625rem;font-weight:600;color:var(--warn);margin-bottom:.375rem}" +
   ".o-wrap{display:flex;gap:1.25rem;min-height:0;flex:1}" +
   ".o-main{flex:1;min-width:0}" +
-  /* γράφημα ποτίσματος */
+  /* watering chart */
   ".g-chart{flex:0 0 12.5rem;display:flex;flex-direction:column;justify-content:flex-end}" +
   ".g-chart svg{width:100%;height:auto;display:block}" +
   ".g-chart text{fill:var(--text-3);font-size:18px}" +
   ".g-chart text.td{fill:var(--text);font-weight:700}" +
   ".o-leg{display:flex;flex-wrap:wrap;gap:.25rem .875rem;font-size:.875rem;color:var(--text-2);margin-top:.25rem}" +
   ".o-leg i{display:inline-block;width:.625rem;height:.625rem;border-radius:2px;margin-right:.3125rem;vertical-align:.0625rem}" +
-  /* τρέξιμο */
+  /* running */
   ".r-top{display:flex;align-items:baseline;gap:.75rem}" +
   ".r-score{font-size:3.25rem;font-weight:600;letter-spacing:-.04em;line-height:.95;font-variant-numeric:tabular-nums}" +
   ".r-word{display:flex;align-items:center;gap:.5rem;font-size:1.5rem;font-weight:700}" +
@@ -78,7 +78,7 @@ var css =
   ".r-strip span{font-size:.8125rem;color:var(--text-3);font-variant-numeric:tabular-nums;height:1rem}" +
   ".r-strip div.best span{color:var(--text);font-weight:700}" +
   "#run-pill{display:none} body.morning #run-pill.on{display:inline-flex}" +
-  /* αεροπλάνα */
+  /* planes */
   ".pl-wrap{display:flex;gap:1rem;flex:1;min-height:0}" +
   ".pl-radar{flex:0 0 auto;height:100%;max-width:45%;aspect-ratio:1/1}" +
   ".pl-radar .ring{fill:none;stroke:var(--hairline);stroke-width:1}" +
@@ -95,7 +95,7 @@ var css =
   ".pl-l1 .km{margin-left:auto;font-weight:600;font-variant-numeric:tabular-nums}" +
   ".pl-l2{font-size:.9375rem;color:var(--text-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}" +
   ".pl-ph{font-weight:700;color:var(--accent);margin-right:.25rem}" +
-  /* σεισμοί */
+  /* earthquakes */
   ".q-row{display:flex;align-items:center;gap:.875rem;padding:.4375rem 0;border-top:1px solid var(--hairline)}" +
   ".q-row:first-child{border-top:0;padding-top:0}" +
   ".q-mag{flex:0 0 3.5rem;height:2.5rem;border-radius:.625rem;display:flex;align-items:center;justify-content:center;" +
@@ -106,7 +106,7 @@ var css =
   ".q-sub{font-size:.9375rem;color:var(--text-2)}" +
   ".q-ago{font-size:1rem;color:var(--text-2);text-align:right;white-space:nowrap}" +
   ".q-calm{display:flex;align-items:center;gap:.625rem;font-size:1.125rem;color:var(--text-2)}" +
-  /* banner σεισμού: πάνω από όλες τις οθόνες, και τη νυχτερινή */
+  /* earthquake banner: above every screen, including the night one */
   "#eq-banner{position:fixed;top:.875rem;left:50%;transform:translateX(-50%);z-index:8;display:none;align-items:center;gap:1rem;" +
     "max-width:calc(100% - 2.5rem);padding:.625rem .625rem .625rem 1.25rem;border-radius:999px;background:#2a2112;border:1px solid rgba(247,195,80,.55);" +
     "color:var(--text);font-size:1.125rem;line-height:1.3;box-shadow:0 .5rem 1.5rem rgba(0,0,0,.4)}" +
@@ -117,7 +117,7 @@ var css =
   "body.night #eq-banner{background:#111;border-color:#3a3320;color:#9aa3ae} body.night #eq-banner b{color:#b9973f}";
 var st = document.createElement("style"); st.textContent = css; document.head.appendChild(st);
 
-/* ---------- βοηθητικά ---------- */
+/* ---------- helpers ---------- */
 var R_ = Math.PI / 180;
 function distKm(a1, o1, a2, o2){
   var dA = (a2 - a1) * R_, dO = (o2 - o1) * R_;
@@ -129,24 +129,24 @@ function bearing(a1, o1, a2, o2){
       x = Math.cos(a1 * R_) * Math.sin(a2 * R_) - Math.sin(a1 * R_) * Math.cos(a2 * R_) * Math.cos((o2 - o1) * R_);
   return (Math.atan2(y, x) / R_ + 360) % 360;
 }
-var COMPASS = ["Β", "ΒΑ", "Α", "ΝΑ", "Ν", "ΝΔ", "Δ", "ΒΔ"];
+var COMPASS = [_t("Β"), _t("ΒΑ"), _t("Α"), _t("ΝΑ"), _t("Ν"), _t("ΝΔ"), _t("Δ"), _t("ΒΔ")];
 function compass(deg){ return COMPASS[Math.round(deg / 45) % 8]; }
 function lt(s){ var p = s.split(/[-T:]/); return new Date(+p[0], p[1] - 1, +p[2], +p[3] || 0, +p[4] || 0); }
 function ymd(d){ return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
-function fmt1(x){ return String(Math.round(x * 10) / 10).replace(".", ","); }
-function thou(n){ return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, "."); }
+function fmt1(x){ return String(Math.round(x * 10) / 10).replace(".", DEC); }
+function thou(n){ return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, THOU); }
 function dayWord(d){
   var a = new Date(); a.setHours(0, 0, 0, 0); var b = new Date(d); b.setHours(0, 0, 0, 0);
   var n = Math.round((b - a) / 86400000);
-  return n === 0 ? "σήμερα" : n === 1 ? "αύριο" : n === -1 ? "χθες" : DAYS[b.getDay()];
+  return n === 0 ? _t("σήμερα") : n === 1 ? _t("αύριο") : n === -1 ? _t("χθες") : DAYS[b.getDay()];
 }
 function inHM(d, range){ var m = d.getHours() * 60 + d.getMinutes(); return m >= toMin(range[0]) && m < toMin(range[1]); }
 function agoText(t){
   var m = Math.round((Date.now() - t) / 60000);
-  if(m < 1) return "μόλις τώρα";
-  if(m < 60) return "πριν " + m + (m === 1 ? " λεπτό" : " λεπτά");
+  if(m < 1) return _t("μόλις τώρα");
+  if(m < 60) return LANG === "en" ? m + " min ago" : "πριν " + m + (m === 1 ? " λεπτό" : " λεπτά");
   var h = Math.round(m / 60);
-  if(h < 24 && dayWord(new Date(t)) === "σήμερα") return "πριν " + h + (h === 1 ? " ώρα" : " ώρες");
+  if(h < 24 && dayWord(new Date(t)) === _t("σήμερα")) return LANG === "en" ? h + " h ago" : "πριν " + h + (h === 1 ? " ώρα" : " ώρες");
   return dayWord(new Date(t)).replace(/^./, function(c){ return c.toUpperCase(); }) + " " + hm(new Date(t));
 }
 function isNightNow(){ return document.body.className.indexOf("night") >= 0 && !/\bawake\b/.test(root.className); }
@@ -156,10 +156,10 @@ function tgSend(text){
   return fetchT("https://api.telegram.org/bot" + TELEGRAM.botToken + "/sendMessage?chat_id=" + encodeURIComponent(TELEGRAM.chatId) +
     "&text=" + encodeURIComponent(text), {}, 15000).then(function(){ return true; }, function(){ return false; });
 }
-function errBox(id, what){ $(id).innerHTML = '<div class="err">' + esc(what) + ' Ξαναδοκιμάζει μόνο του σε λίγα λεπτά.</div>'; }
+function errBox(id, what){ $(id).innerHTML = '<div class="err">' + esc(what) + _t(' Ξαναδοκιμάζει μόνο του σε λίγα λεπτά.</div>'); }
 
 /* =====================================================================
-   1+2. Καιρός για πότισμα και τρέξιμο (μία κλήση Open-Meteo + ποιότητα αέρα ανά ώρα)
+   1+2. Weather for watering and running (one Open-Meteo call + hourly air quality)
    ===================================================================== */
 var WX = null, AQ = {}, WXT = 0;
 function loadWx(){
@@ -174,14 +174,14 @@ function loadWx(){
     fetchT(u1, {}, 20000).then(function(r){ return r.json(); }),
     fetchT(u2, {}, 20000).then(function(r){ return r.json(); }).catch(function(){ return null; })
   ]).then(function(a){
-    if(!a[0] || !a[0].hourly || !a[0].daily) throw new Error("κενή απάντηση");
+    if(!a[0] || !a[0].hourly || !a[0].daily) throw new Error(_t("κενή απάντηση"));
     WX = a[0]; WXT = Date.now(); AQ = aqMap(a[1]);
     store("outdoor", { wx: WX, aq: a[1] });
   }).catch(function(){
     var c = load("outdoor");
     if(c && c.v && (!WX || c.t > WXT)){ WX = c.v.wx; AQ = aqMap(c.v.aq); WXT = c.t; }
   }).then(function(){
-    if(!WX){ errBox("g-body", "Ο καιρός δεν φορτώθηκε."); errBox("run-body", "Ο καιρός δεν φορτώθηκε."); return; }
+    if(!WX){ errBox("g-body", _t("Ο καιρός δεν φορτώθηκε.")); errBox("run-body", _t("Ο καιρός δεν φορτώθηκε.")); return; }
     drawGarden(); drawRun();
   });
 }
@@ -204,7 +204,7 @@ function nowIdx(hs){
   return hs.length - 1;
 }
 
-/* ---------- 1. Ποτίζω σήμερα; ---------- */
+/* ---------- 1. Water today? ---------- */
 function gardenCalc(){
   var D = WX.daily, ti = D.time.indexOf(ymd(new Date())); if(ti < 0) ti = Math.min(GARDEN.days, D.time.length - 1);
   var et = 0, rain = 0, rawRain = 0;
@@ -221,35 +221,35 @@ function gardenCalc(){
   }
   var soil = hs[k] ? hs[k].s3 : null;
   var g = { ti: ti, D: D, deficit: deficit, et: et, rawRain: rawRain, soil: soil, pMax: pMax, pSum: pSum, rainAt: rainAt, yes: false };
-  var past = "Τις τελευταίες " + GARDEN.days + " μέρες εξατμίστηκαν περίπου " + fmt1(et) + " mm" +
-    (rawRain >= 0.1 ? " και έβρεξε " + fmt1(rawRain) + " mm." : " και δεν έβρεξε.");
+  var past = _t("Τις τελευταίες ") + GARDEN.days + _t(" μέρες εξατμίστηκαν περίπου ") + fmt1(et) + " mm" +
+    (rawRain >= 0.1 ? _t(" και έβρεξε ") + fmt1(rawRain) + " mm." : _t(" και δεν έβρεξε."));
   if(pMax > GARDEN.rainProb && pSum > GARDEN.rainMm){
-    var tom = rainAt && dayWord(rainAt) === "αύριο";
-    g.verdict = tom ? "Όχι, βρέχει αύριο" : "Όχι, έρχεται βροχή";
-    g.why = "Περίπου " + fmt1(pSum) + " mm τις επόμενες 24 ώρες, πιθανότητα " + Math.round(pMax) + "%.";
-    if(rainAt) g.when = "Η βροχή ξεκινά <b>" + dayWord(rainAt) + " γύρω στις " + hm(rainAt) + "</b>.";
+    var tom = rainAt && dayWord(rainAt) === _t("αύριο");
+    g.verdict = tom ? _t("Όχι, βρέχει αύριο") : _t("Όχι, έρχεται βροχή");
+    g.why = _t("Περίπου ") + fmt1(pSum) + _t(" mm τις επόμενες 24 ώρες, πιθανότητα ") + Math.round(pMax) + "%.";
+    if(rainAt) g.when = _t("Η βροχή ξεκινά <b>") + dayWord(rainAt) + _t(" γύρω στις ") + hm(rainAt) + "</b>.";
   } else if(deficit < GARDEN.minDeficitMm || (soil != null && soil >= GARDEN.soilWet)){
-    g.verdict = "Όχι, το έδαφος έχει υγρασία";
-    g.why = past + (soil != null ? " Υγρασία εδάφους 3-9 cm: " + Math.round(soil * 100) + "%." : "");
+    g.verdict = _t("Όχι, το έδαφος έχει υγρασία");
+    g.why = past + (soil != null ? _t(" Υγρασία εδάφους 3-9 cm: ") + Math.round(soil * 100) + "%." : "");
   } else {
     g.yes = true;
-    g.verdict = "Ναι, περίπου " + Math.round(deficit) + " mm";
-    g.why = "Δηλαδή " + Math.round(deficit) + " λίτρα ανά τετραγωνικό μέτρο. " + past;
+    g.verdict = _t("Ναι, περίπου ") + Math.round(deficit) + " mm";
+    g.why = _t("Δηλαδή ") + Math.round(deficit) + _t(" λίτρα ανά τετραγωνικό μέτρο. ") + past;
     var b = bestWater(hs, k);
     g.best = b;
-    g.when = b ? "Καλύτερη ώρα: <b>" + (b.d <= new Date() ? "τώρα" : dayWord(b.d) + " " + hm(b.d)) + "</b>, άνεμος " + Math.round(b.wind) + " km/h."
-               : "Φυσάει πάνω από " + GARDEN.windMax + " km/h σε όλες τις κατάλληλες ώρες. Αν γίνεται, περίμενε.";
+    g.when = b ? _t("Καλύτερη ώρα: <b>") + (b.d <= new Date() ? _t("τώρα") : dayWord(b.d) + " " + hm(b.d)) + _t("</b>, άνεμος ") + Math.round(b.wind) + " km/h."
+               : _t("Φυσάει πάνω από ") + GARDEN.windMax + _t(" km/h σε όλες τις κατάλληλες ώρες. Αν γίνεται, περίμενε.");
   }
-  // παγετός: σήμερα ή αύριο
+  // frost: today or tomorrow
   for(var f = ti; f <= ti + 1 && f < D.time.length; f++){
     if(D.temperature_2m_min[f] != null && D.temperature_2m_min[f] <= GARDEN.frostC){
-      g.frost = "Κίνδυνος παγετού " + dayWord(lt(D.time[f])) + ": έως " + Math.round(D.temperature_2m_min[f]) + "°. Σκέπασε τα ευαίσθητα φυτά.";
+      g.frost = _t("Κίνδυνος παγετού ") + dayWord(lt(D.time[f])) + _t(": έως ") + Math.round(D.temperature_2m_min[f]) + _t("°. Σκέπασε τα ευαίσθητα φυτά.");
       break;
     }
   }
   return g;
 }
-// νωρίς το πρωί ή αργά το απόγευμα, χωρίς δυνατό άνεμο, μέσα στις επόμενες 36 ώρες
+// early morning or late afternoon, without strong wind, within the next 36 hours
 function bestWater(hs, k){
   for(var j = k; j < k + 36 && j < hs.length; j++){
     var h = hs[j];
@@ -269,27 +269,27 @@ function gChart(g){
     s += '<rect x="' + x + '" y="' + (base - Math.max(e, 1.5)) + '" width="13" height="' + Math.max(e, 1.5) + '" rx="2" style="fill:var(--chart-a)"' + op + '/>';
     s += '<rect x="' + (x + 15) + '" y="' + (base - Math.max(r, 1.5)) + '" width="13" height="' + Math.max(r, 1.5) + '" rx="2" style="fill:var(--accent)"' + op + '/>';
     s += '<text x="' + (x + 14) + '" y="' + (base + 18) + '" text-anchor="middle"' + (td ? ' class="td"' : "") + '>' +
-      (td ? "Σήμ" : DAYS_S[lt(D.time[i]).getDay()]) + '</text>';
+      (td && LANG === "el" ? "Σήμ" : DAYS_S[lt(D.time[i]).getDay()]) + '</text>';
   });
-  var lab = idx.map(function(i){ return DAYS_S[lt(D.time[i]).getDay()] + " εξάτμιση " + fmt1(D.et0_fao_evapotranspiration[i] || 0) + " mm, βροχή " + fmt1(D.precipitation_sum[i] || 0) + " mm"; }).join("; ");
+  var lab = idx.map(function(i){ return DAYS_S[lt(D.time[i]).getDay()] + _t(" εξάτμιση ") + fmt1(D.et0_fao_evapotranspiration[i] || 0) + _t(" mm, βροχή ") + fmt1(D.precipitation_sum[i] || 0) + " mm"; }).join("; ");
   return '<figure class="g-chart"><svg viewBox="0 0 ' + W + ' 92" role="img" aria-label="' + esc(lab) + '">' +
     '<line x1="0" x2="' + W + '" y1="' + (base + .5) + '" y2="' + (base + .5) + '" style="stroke:var(--hairline)"/>' + s + '</svg>' +
-    '<figcaption class="o-leg"><span><i style="background:var(--chart-a)"></i>Εξάτμιση</span><span><i style="background:var(--accent)"></i>Βροχή</span>' +
-    '<span>έως ' + fmt1(mx) + ' mm · αχνά: πρόγνωση</span></figcaption></figure>';
+    _t('<figcaption class="o-leg"><span><i style="background:var(--chart-a)"></i>Εξάτμιση</span><span><i style="background:var(--accent)"></i>Βροχή</span>') +
+    _t('<span>έως ') + fmt1(mx) + _t(' mm · αχνά: πρόγνωση</span></figcaption></figure>');
 }
 function drawGarden(){
   if(!WX || !$("g-body")) return;
   var g = gardenCalc();
-  $("g-upd").textContent = "ενημ. " + hm(new Date(WXT || Date.now()));
+  $("g-upd").textContent = _t("ενημ. ") + hm(new Date(WXT || Date.now()));
   $("g-body").innerHTML =
     (g.frost ? '<div class="o-alert"><i class="dot warn"></i>' + esc(g.frost) + '</div>' : "") +
     '<div class="o-wrap"><div class="o-main"><div class="o-verdict">' + esc(g.verdict) + '</div>' +
     '<div class="o-why">' + esc(g.why) + '</div>' + (g.when ? '<div class="o-line">' + g.when + '</div>' : "") + '</div>' +
     gChart(g) + '</div>' +
-    '<div class="o-note">Εκτίμηση από μοντέλο καιρού (Open-Meteo), όχι μέτρηση στον κήπο.</div>';
+    _t('<div class="o-note">Εκτίμηση από μοντέλο καιρού (Open-Meteo), όχι μέτρηση στον κήπο.</div>');
 }
 
-/* ---------- 2. Συνθήκες για τρέξιμο ---------- */
+/* ---------- 2. Running conditions ---------- */
 function runScore(h){
   var p = 0, why = {}, t = h.temp;
   function add(k, v){ if(v > 0){ p += v; why[k] = (why[k] || 0) + v; } }
@@ -305,12 +305,12 @@ function runScore(h){
   if(!h.day) add("dark", RUN.darkPenalty);
   return { s: Math.max(0, Math.min(100, Math.round(100 - p))), why: why };
 }
-function level(s){ return s >= 80 ? ["Ιδανικές", "ok"] : s >= 60 ? ["Καλές", "ok"] : s >= 40 ? ["Μέτριες", "warn"] : ["Δύσκολες", "bad"]; }
-var LATER = { hot: "ανεβαίνει η ζέστη", cold: "πέφτει η θερμοκρασία", dew: "ανεβαίνει η υγρασία", wind: "δυναμώνει ο αέρας",
-  rain: "μπορεί να βρέξει", uv: "δυναμώνει ο ήλιος", aqi: "χειροτερεύει ο αέρας", dark: "νυχτώνει" };
-var NOW = { hot: "κάνει ζέστη", cold: "κάνει κρύο", dew: "έχει πολλή υγρασία", wind: "φυσάει", rain: "μπορεί να βρέξει",
-  uv: "ο ήλιος καίει", aqi: "ο αέρας είναι επιβαρυμένος", dark: "είναι ακόμα σκοτάδι" };
-function mainDiff(a, b){   // ο παράγοντας που χειροτερεύει περισσότερο από το a στο b
+function level(s){ return s >= 80 ? [_t("Ιδανικές"), "ok"] : s >= 60 ? [_t("Καλές"), "ok"] : s >= 40 ? [_t("Μέτριες"), "warn"] : [_t("Δύσκολες"), "bad"]; }
+var LATER = { hot: _t("ανεβαίνει η ζέστη"), cold: _t("πέφτει η θερμοκρασία"), dew: _t("ανεβαίνει η υγρασία"), wind: _t("δυναμώνει ο αέρας"),
+  rain: _t("μπορεί να βρέξει"), uv: _t("δυναμώνει ο ήλιος"), aqi: _t("χειροτερεύει ο αέρας"), dark: _t("νυχτώνει") };
+var NOW = { hot: _t("κάνει ζέστη"), cold: _t("κάνει κρύο"), dew: _t("έχει πολλή υγρασία"), wind: _t("φυσάει"), rain: _t("μπορεί να βρέξει"),
+  uv: _t("ο ήλιος καίει"), aqi: _t("ο αέρας είναι επιβαρυμένος"), dark: _t("είναι ακόμα σκοτάδι") };
+function mainDiff(a, b){   // the factor that worsens the most from a to b
   var best = null, bv = 0;
   for(var k in b.why){ var v = b.why[k] - (a.why[k] || 0); if(v > bv){ bv = v; best = k; } }
   return best;
@@ -319,9 +319,9 @@ function runCalc(){
   var hs = hours(), k = nowIdx(hs), rw = [RUN.from, RUN.to], c = [];
   for(var j = k; j < k + RUN.hours && j < hs.length; j++) if(inHM(hs[j].d, rw)) c.push(hs[j]);
   var tomorrow = false;
-  if(!c.length){   // νύχτα: οι ώρες της επόμενης μέρας
+  if(!c.length){   // night: the next day's hours
     tomorrow = true;
-    for(j = k; j < hs.length && c.length < RUN.hours; j++) if(inHM(hs[j].d, rw) && dayWord(hs[j].d) !== "σήμερα") c.push(hs[j]);
+    for(j = k; j < hs.length && c.length < RUN.hours; j++) if(inHM(hs[j].d, rw) && dayWord(hs[j].d) !== _t("σήμερα")) c.push(hs[j]);
   }
   c.forEach(function(h){ var r = runScore(h); h.s = r.s; h.why = r.why; });
   var cur = hs[k]; var cr = runScore(cur); cur.s = cr.s; cur.why = cr.why;
@@ -332,12 +332,12 @@ function runCalc(){
     var all = c.every(function(h){ return h.s >= 80; });
     var bi = c.indexOf(best), drop = null;
     for(var n = bi + 1; n < c.length; n++) if(c[n].s <= best.s - 15){ drop = c[n]; break; }
-    if(all) tip = "Ιδανικές συνθήκες ως τις " + hm(new Date(c[c.length - 1].d.getTime() + 3600000)) + ".";
-    else if(best.s < 40){ var f = mainDiff({ why: {} }, best); tip = "Δύσκολη μέρα για τρέξιμο" + (f ? ": " + NOW[f] + "." : "."); }
+    if(all) tip = _t("Ιδανικές συνθήκες ως τις ") + hm(new Date(c[c.length - 1].d.getTime() + 3600000)) + ".";
+    else if(best.s < 40){ var f = mainDiff({ why: {} }, best); tip = _t("Δύσκολη μέρα για τρέξιμο") + (f ? ": " + NOW[f] + "." : "."); }
     else if(inside && best.d.getTime() > cur.d.getTime() && best.s - cur.s >= 10){
-      var f2 = mainDiff(best, cur); tip = "Περίμενε ως τις " + hm(best.d) + (f2 ? ", τώρα " + NOW[f2] : "") + ".";
+      var f2 = mainDiff(best, cur); tip = _t("Περίμενε ως τις ") + hm(best.d) + (f2 ? _t(", τώρα ") + NOW[f2] : "") + ".";
     } else if(drop){
-      var f3 = mainDiff(best, drop); tip = "Τρέξε πριν τις " + hm(drop.d) + (f3 ? ", μετά " + LATER[f3] : "") + ".";
+      var f3 = mainDiff(best, drop); tip = _t("Τρέξε πριν τις ") + hm(drop.d) + (f3 ? _t(", μετά ") + LATER[f3] : "") + ".";
     }
   }
   return { cur: cur, inside: inside, c: c, best: best, tomorrow: tomorrow, tip: tip };
@@ -345,31 +345,31 @@ function runCalc(){
 function drawRun(){
   if(!WX || !$("run-body")) return;
   var r = runCalc(), cur = r.cur, lv = level(cur.s), aq = cur.aq;
-  var bestTxt = r.best ? (r.tomorrow ? "αύριο " + hm(r.best.d) : r.best.d <= new Date() ? "τώρα" : "σήμερα " + hm(r.best.d)) : "";
+  var bestTxt = r.best ? (r.tomorrow ? _t("αύριο ") + hm(r.best.d) : r.best.d <= new Date() ? _t("τώρα") : _t("σήμερα ") + hm(r.best.d)) : "";
   var top = r.inside
     ? '<div class="r-top"><span class="r-score">' + cur.s + '</span><span class="r-word"><i class="dot ' + lv[1] + '"></i>' + lv[0] + '</span>'
-    : '<div class="r-top"><span class="r-word">Εκτός ωρών</span>';
-  top += '<span class="r-now">' + Math.round(cur.temp) + '° (αίσθηση ' + Math.round(cur.app) + '°)<br>δρόσος ' + Math.round(cur.dew) + '° · ' +
-    'άνεμος ' + Math.round(cur.wind) + ' km/h' + (aq && aq.aqi != null ? ' · AQI ' + Math.round(aq.aqi) : '') + '</span></div>';
+    : _t('<div class="r-top"><span class="r-word">Εκτός ωρών</span>');
+  top += '<span class="r-now">' + Math.round(cur.temp) + _t('° (αίσθηση ') + Math.round(cur.app) + _t('°)<br>δρόσος ') + Math.round(cur.dew) + '° · ' +
+    _t('άνεμος ') + Math.round(cur.wind) + ' km/h' + (aq && aq.aqi != null ? ' · AQI ' + Math.round(aq.aqi) : '') + '</span></div>';
   var strip = '<div class="r-strip" aria-hidden="true">' + r.c.map(function(h){
     var l = level(h.s), b = h === r.best;
     return '<div' + (b ? ' class="best"' : '') + '><i class="' + l[1] + '" style="height:' + Math.max(6, h.s * .5) + '%"></i><span>' + h.d.getHours() + '</span></div>';
   }).join("") + '</div>';
-  $("run-upd").textContent = r.inside ? "τώρα, 0 έως 100" : RUN.from + " έως " + RUN.to;
+  $("run-upd").textContent = r.inside ? _t("τώρα, 0 έως 100") : RUN.from + _t(" έως ") + RUN.to;
   $("run-body").innerHTML = top +
-    (r.best ? '<div class="o-line">Καλύτερη ώρα: <b>' + esc(bestTxt) + '</b> · ' + r.best.s + '/100' + '</div>' : '') +
+    (r.best ? _t('<div class="o-line">Καλύτερη ώρα: <b>') + esc(bestTxt) + '</b> · ' + r.best.s + '/100' + '</div>' : '') +
     (r.tip ? '<div class="o-why">' + esc(r.tip) + '</div>' : '') + strip;
   var pill = $("run-pill");
   if(pill){
-    if(r.best && !r.tomorrow){ pill.className = "pill on"; pill.textContent = "🏃 " + (r.best.d <= new Date() ? "Τρέξιμο τώρα" : "Τρέξιμο " + hm(r.best.d)); pill.setAttribute("aria-label", "Καλύτερη ώρα για τρέξιμο " + bestTxt + ", βαθμός " + r.best.s); }
+    if(r.best && !r.tomorrow){ pill.className = "pill on"; pill.textContent = "🏃 " + (r.best.d <= new Date() ? _t("Τρέξιμο τώρα") : _t("Τρέξιμο ") + hm(r.best.d)); pill.setAttribute("aria-label", _t("Καλύτερη ώρα για τρέξιμο ") + bestTxt + _t(", βαθμός ") + r.best.s); }
     else pill.className = "pill";
   }
 }
 
 /* =====================================================================
-   3. Αεροπλάνα από πάνω μου
-   adsb.lol: δωρεάν, χωρίς κλειδί, όριο 500 κλήσεις/24ώρες ανά IP. Εφεδρεία: OpenSky ανώνυμα.
-   Ζητάμε μόνο όταν φαίνεται η οθόνη 4 και όχι τη νύχτα.
+   3. Planes overhead
+   adsb.lol: free, no key, limit 500 calls/24 hours per IP. Fallback: OpenSky, anonymous.
+   We only ask while screen 4 is showing, and not at night.
    ===================================================================== */
 var AIRLINES = { AEE: "Aegean", OAL: "Olympic", SEH: "Sky Express", RYR: "Ryanair", EZY: "easyJet", EJU: "easyJet", EZS: "easyJet",
   WZZ: "Wizz Air", WMT: "Wizz Air", WUK: "Wizz Air", VLG: "Vueling", VOE: "Volotea", TRA: "Transavia", TVF: "Transavia", EWG: "Eurowings",
@@ -379,7 +379,7 @@ var AIRLINES = { AEE: "Aegean", OAL: "Olympic", SEH: "Sky Express", RYR: "Ryanai
   FDB: "flydubai", ABY: "Air Arabia", GFA: "Gulf Air", SVA: "Saudia", RJA: "Royal Jordanian", MEA: "MEA", MSR: "EgyptAir",
   ELY: "El Al", ISR: "Israir", AIZ: "Arkia", CYP: "Cyprus Airways", TUS: "TUS Airways", ROT: "Tarom", AHY: "Azerbaijan",
   DAL: "Delta", UAL: "United", AAL: "American", ACA: "Air Canada", CSN: "China Southern", CCA: "Air China", SIA: "Singapore",
-  HAF: "Πολεμική Αεροπορία", MMF: "Πολεμική Αεροπορία", NJE: "NetJets", GAF: "Luftwaffe" };
+  HAF: _t("Πολεμική Αεροπορία"), MMF: _t("Πολεμική Αεροπορία"), NJE: "NetJets", GAF: "Luftwaffe" };
 var PL = { ac: [], ground: 0, src: "", t: 0 }, plTimer = null, plBusy = false;
 var ROUTES = (load("pl_routes") || {}).v || {};
 function fromAdsb(b){
@@ -425,7 +425,7 @@ function prep(r){
   PL = { ac: ac, ground: ground, src: r.src, t: Date.now() };
   return PL;
 }
-// προέλευση/προορισμός από adsbdb.com, με cache 3 ημερών ανά callsign (και για τα "άγνωστα")
+// origin/destination from adsbdb.com, cached for 3 days per callsign (including "unknown" ones)
 function routesFor(list){
   if(DEMO) return Promise.resolve();
   var need = list.filter(function(p){ var c = ROUTES[p.cs]; return /^[A-Z]{3}\d/.test(p.cs) && (!c || Date.now() - c.t > 3 * 86400000); }).slice(0, 5);
@@ -448,12 +448,12 @@ function routeTxt(p){
   var city = r.o === "ATH" ? r.dc : r.d === "ATH" ? r.oc : r.oc + " → " + r.dc;
   return r.o + " → " + r.d + (city ? " (" + city + ")" : "");
 }
-var PHASE = { land: "▼ Προσγειώνεται", dep: "▲ Απογειώνεται" };
+var PHASE = { land: _t("▼ Προσγειώνεται"), dep: _t("▲ Απογειώνεται") };
 function radar(ac){
   var R = PLANES.radiusKm, A = PLANES.airport, s = "";
   function xy(lat, lon){ var d = distKm(HOME.lat, HOME.lon, lat, lon) / R * 100, b = bearing(HOME.lat, HOME.lon, lat, lon) * R_; return { x: d * Math.sin(b), y: -d * Math.cos(b) }; }
   for(var k = 5; k <= R; k += 5){ var rr = k / R * 100; s += '<circle class="ring" r="' + rr.toFixed(1) + '"/><text class="rl" x="3" y="' + (-rr + 13).toFixed(1) + '">' + k + '</text>'; }
-  s += '<text class="rl" x="-112" y="-98">Β ↑</text><text class="rl" x="112" y="112" text-anchor="end">km</text>';
+  s += _t('<text class="rl" x="-112" y="-98">Β ↑</text><text class="rl" x="112" y="112" text-anchor="end">km</text>');
   var a = xy(A.lat, A.lon);
   if(Math.abs(a.x) < 105 && Math.abs(a.y) < 105) s += '<rect class="apt" x="' + (a.x - 5).toFixed(1) + '" y="' + (a.y - 5).toFixed(1) + '" width="10" height="10" rx="2"/>' +
     '<text class="rl" text-anchor="middle" x="' + a.x.toFixed(1) + '" y="' + (a.y + 20).toFixed(1) + '">' + esc(A.name) + '</text>';
@@ -463,26 +463,26 @@ function radar(ac){
     s += '<g transform="translate(' + q.x.toFixed(1) + ',' + q.y.toFixed(1) + ') rotate(' + Math.round(p.track || 0) + ')"><path class="pl ' + p.phase + '" d="M0,-10 L7,8 L0,4 L-7,8Z"/></g>';
     if(i < 4 && p.cs) s += '<text class="cs" x="' + (q.x + 10).toFixed(1) + '" y="' + (q.y + 4).toFixed(1) + '">' + esc(p.cs) + '</text>';
   });
-  return '<svg class="pl-radar" viewBox="-115 -112 230 230" role="img" aria-label="Σχηματικός χάρτης με το σπίτι στο κέντρο και κύκλους ανά 5 km. ' + ac.length + ' αεροσκάφη.">' + s + '</svg>';
+  return _t('<svg class="pl-radar" viewBox="-115 -112 230 230" role="img" aria-label="Σχηματικός χάρτης με το σπίτι στο κέντρο και κύκλους ανά 5 km. ') + ac.length + _t(' αεροσκάφη.">') + s + '</svg>';
 }
 function drawPlanes(){
   if(!$("pl-body")) return;
   var ac = PL.ac;
   $("pl-upd").textContent = PL.t ? PL.src + " · " + hm(new Date(PL.t)) : "";
-  $("pl-count").textContent = PL.t ? ac.length + (ac.length === 1 ? " αεροσκάφος" : " αεροσκάφη") + " σε " + PLANES.radiusKm + " km" : "";
+  $("pl-count").textContent = PL.t ? ac.length + (ac.length === 1 ? _t(" αεροσκάφος") : _t(" αεροσκάφη")) + _t(" σε ") + PLANES.radiusKm + " km" : "";
   if(!PL.t) return;
   var rows = ac.length ? ac.slice(0, 6).map(function(p){
     var alt = p.ft != null ? thou(p.ft) + " ft · " + thou(p.ft * 0.3048) + " m" : "";
     var sp = p.kt != null ? Math.round(p.kt * 1.852) + " km/h" : "";
     var who = p.al || (ROUTES[p.cs] && ROUTES[p.cs].r && ROUTES[p.cs].r.al) || [p.type, p.reg].filter(Boolean).join(" ");
     var rt = routeTxt(p);
-    return '<div class="pl-row"><div class="pl-l1"><b>' + esc(p.cs || p.reg || "χωρίς σήμα") + '</b><span class="al">' + esc(who) + '</span>' +
+    return '<div class="pl-row"><div class="pl-l1"><b>' + esc(p.cs || p.reg || _t("χωρίς σήμα")) + '</b><span class="al">' + esc(who) + '</span>' +
       '<span class="km">' + fmt1(p.km) + ' km ' + p.dir + '</span></div>' +
       ((p.phase || rt) ? '<div class="pl-l2">' + (p.phase ? '<span class="pl-ph">' + PHASE[p.phase] + '</span> ' : "") + esc(rt) + '</div>' : "") +
       '<div class="pl-l2">' + [alt, sp].filter(Boolean).map(esc).join(" · ") + '</div></div>';
-  }).join("") : '<div class="q-calm">Κανένα αεροσκάφος στον αέρα μέσα σε ' + PLANES.radiusKm + ' km αυτή τη στιγμή.</div>';
+  }).join("") : _t('<div class="q-calm">Κανένα αεροσκάφος στον αέρα μέσα σε ') + PLANES.radiusKm + _t(' km αυτή τη στιγμή.</div>');
   $("pl-body").innerHTML = '<div class="pl-wrap">' + radar(ac) + '<div class="pl-list" id="pl-list">' + rows +
-    (PL.ground ? '<div class="pl-l2" style="margin-top:.375rem">Και ' + PL.ground + ' στο έδαφος.</div>' : '') + '</div></div>';
+    (PL.ground ? _t('<div class="pl-l2" style="margin-top:.375rem">Και ') + PL.ground + _t(' στο έδαφος.</div>') : '') + '</div></div>';
   var L = $("pl-list"), items = L.querySelectorAll(".pl-row"), n = items.length;
   while(L.scrollHeight > L.clientHeight + 1 && n > 1){ n--; items[n].style.display = "none"; }
 }
@@ -492,22 +492,22 @@ function planesTick(){
   if(!plBusy){
     plBusy = true;
     fetchPlanes().then(function(r){ drawPlanes(); return routesFor(r.ac.slice(0, 6)).then(drawPlanes); })
-      .catch(function(){ if(!PL.t) errBox("pl-body", "Τα αεροσκάφη δεν φορτώθηκαν."); })
+      .catch(function(){ if(!PL.t) errBox("pl-body", _t("Τα αεροσκάφη δεν φορτώθηκαν.")); })
       .then(function(){ plBusy = false; });
   }
   plTimer = setTimeout(planesTick, PLANES.everySec * 1000);
 }
 
 /* =====================================================================
-   4. Σεισμοί (EMSC), κάθε 5 λεπτά, banner και Telegram για κοντινούς και ισχυρούς
+   4. Earthquakes (EMSC), every 5 minutes, banner and Telegram for near and strong ones
    ===================================================================== */
 var EQ = [], EQT = 0, eqSent = (load("eq_sent") || {}).v || [], eqHidden = (load("eq_hidden") || {}).v || [];
-var REGIONS = { "GREECE": "Ελλάδα", "SOUTHERN GREECE": "Νότια Ελλάδα", "CENTRAL GREECE": "Κεντρική Ελλάδα", "NORTHERN GREECE": "Βόρεια Ελλάδα",
-  "CRETE, GREECE": "Κρήτη", "DODECANESE ISLANDS, GREECE": "Δωδεκάνησα", "AEGEAN SEA": "Αιγαίο", "IONIAN SEA": "Ιόνιο",
-  "GREECE-ALBANIA BORDER REGION": "Σύνορα Ελλάδας-Αλβανίας", "WESTERN TURKEY": "Δυτική Τουρκία", "TURKEY": "Τουρκία",
-  "NEAR THE COAST OF WESTERN TURKEY": "Ακτές Δυτικής Τουρκίας", "EASTERN MEDITERRANEAN SEA": "Ανατολική Μεσόγειος",
-  "CENTRAL MEDITERRANEAN SEA": "Κεντρική Μεσόγειος", "ALBANIA": "Αλβανία", "BULGARIA": "Βουλγαρία", "NORTH MACEDONIA": "Βόρεια Μακεδονία",
-  "SEA OF MARMARA": "Θάλασσα του Μαρμαρά" };
+var REGIONS = { "GREECE": _t("Ελλάδα"), "SOUTHERN GREECE": _t("Νότια Ελλάδα"), "CENTRAL GREECE": _t("Κεντρική Ελλάδα"), "NORTHERN GREECE": _t("Βόρεια Ελλάδα"),
+  "CRETE, GREECE": _t("Κρήτη"), "DODECANESE ISLANDS, GREECE": _t("Δωδεκάνησα"), "AEGEAN SEA": _t("Αιγαίο"), "IONIAN SEA": _t("Ιόνιο"),
+  "GREECE-ALBANIA BORDER REGION": _t("Σύνορα Ελλάδας-Αλβανίας"), "WESTERN TURKEY": _t("Δυτική Τουρκία"), "TURKEY": _t("Τουρκία"),
+  "NEAR THE COAST OF WESTERN TURKEY": _t("Ακτές Δυτικής Τουρκίας"), "EASTERN MEDITERRANEAN SEA": _t("Ανατολική Μεσόγειος"),
+  "CENTRAL MEDITERRANEAN SEA": _t("Κεντρική Μεσόγειος"), "ALBANIA": _t("Αλβανία"), "BULGARIA": _t("Βουλγαρία"), "NORTH MACEDONIA": _t("Βόρεια Μακεδονία"),
+  "SEA OF MARMARA": _t("Θάλασσα του Μαρμαρά") };
 function regionGr(s){
   s = (s || "").toUpperCase();
   if(REGIONS[s]) return REGIONS[s];
@@ -519,7 +519,7 @@ function loadQuakes(){
   var u = "https://www.seismicportal.eu/fdsnws/event/1/query?format=json&lat=" + HOME.lat + "&lon=" + HOME.lon +
     "&maxradius=" + QUAKES.maxRadiusDeg + "&minmag=" + QUAKES.minMag + "&starttime=" + start + "&orderby=time&limit=100";
   return fetchT(u, {}, 25000).then(function(r){ return r.text(); }).then(function(t){
-    var j = t ? JSON.parse(t) : { features: [] };   // 204 = κανένας σεισμός
+    var j = t ? JSON.parse(t) : { features: [] };   // 204 = no earthquakes
     EQ = (j.features || []).map(function(f){
       var p = f.properties;
       return { id: p.unid || f.id, t: Date.parse(p.time), mag: +p.mag, mt: p.magtype || "", reg: regionGr(p.flynn_region), lat: +p.lat, lon: +p.lon,
@@ -529,7 +529,7 @@ function loadQuakes(){
     drawQuakes(); return alertQuakes();
   }).catch(function(){
     var c = load("quakes"); if(c && c.v && !EQT){ EQ = c.v; EQT = c.t; drawQuakes(); }
-    else if(!EQT) errBox("q-body", "Οι σεισμοί δεν φορτώθηκαν.");
+    else if(!EQT) errBox("q-body", _t("Οι σεισμοί δεν φορτώθηκαν."));
   });
 }
 function drawQuakes(){
@@ -538,86 +538,86 @@ function drawQuakes(){
   var list = EQ.slice(0, QUAKES.show);
   $("q-body").innerHTML = list.length ? list.map(function(q){
     var cls = q.mag >= 5 ? " m5" : q.mag >= 4 ? " m4" : "";
-    return '<div class="q-row"><b class="q-mag' + cls + '" aria-label="μέγεθος ' + fmt1(q.mag) + '">' + fmt1(q.mag) + '</b>' +
-      '<div class="q-main"><div class="q-reg">' + esc(q.reg) + '</div><div class="q-sub">' + Math.round(q.km) + ' km ' + q.dir + ' · βάθος ' + Math.round(q.depth) + ' km</div></div>' +
+    return '<div class="q-row"><b class="q-mag' + cls + _t('" aria-label="μέγεθος ') + fmt1(q.mag) + '">' + fmt1(q.mag) + '</b>' +
+      '<div class="q-main"><div class="q-reg">' + esc(q.reg) + '</div><div class="q-sub">' + Math.round(q.km) + ' km ' + q.dir + _t(' · βάθος ') + Math.round(q.depth) + ' km</div></div>' +
       '<div class="q-ago">' + esc(agoText(q.t)) + '</div></div>';
-  }).join("") : '<div class="q-calm"><i class="dot ok"></i>Κανένας σεισμός πάνω από ' + fmt1(QUAKES.minMag) + ' αυτή την εβδομάδα.</div>';
+  }).join("") : _t('<div class="q-calm"><i class="dot ok"></i>Κανένας σεισμός πάνω από ') + fmt1(QUAKES.minMag) + _t(' αυτή την εβδομάδα.</div>');
   var L = $("q-body"), items = L.querySelectorAll(".q-row"), n = items.length;
   while(L.scrollHeight > L.clientHeight + 1 && n > 1){ n--; items[n].style.display = "none"; }
   drawBanner();
 }
 function recent(q){ return Date.now() - q.t <= QUAKES.windowMin * 60000; }
-// Για την κορνίζα (dashboard-frame.js): ο σεισμός που δείχνει τώρα το banner, ή null
+// For the photo frame (dashboard-frame.js): the earthquake the banner is showing now, or null
 window.eqNow = function(){ return EQ.filter(function(x){ return recent(x) && x.mag >= QUAKES.bannerMag && x.km <= QUAKES.bannerKm && eqHidden.indexOf(x.id) < 0; })[0] || null; };
-window.eqFmt = function(q){ return "Σεισμός " + fmt1(q.mag) + " · " + Math.round(q.km) + " km " + q.dir + " · " + agoText(q.t); };
+window.eqFmt = function(q){ return _t("Σεισμός ") + fmt1(q.mag) + " · " + Math.round(q.km) + " km " + q.dir + " · " + agoText(q.t); };
 function drawBanner(){
   var b = $("eq-banner");
   var q = EQ.filter(function(x){ return recent(x) && x.mag >= QUAKES.bannerMag && x.km <= QUAKES.bannerKm && eqHidden.indexOf(x.id) < 0; })[0];
   if(!q){ b.className = ""; return; }
   b.className = "on"; b.dataset.id = q.id;
-  $("eq-txt").innerHTML = '<b>Σεισμός ' + fmt1(q.mag) + '</b> · ' + Math.round(q.km) + ' km ' + q.dir + ' · ' + esc(q.reg) + ' · ' + esc(agoText(q.t));
+  $("eq-txt").innerHTML = _t('<b>Σεισμός ') + fmt1(q.mag) + '</b> · ' + Math.round(q.km) + ' km ' + q.dir + ' · ' + esc(q.reg) + ' · ' + esc(agoText(q.t));
 }
 function alertQuakes(){
   var hit = EQ.filter(function(q){ return recent(q) && q.mag >= QUAKES.telegramMag && q.km <= QUAKES.telegramKm && eqSent.indexOf(q.id) < 0; });
   return Promise.all(hit.map(function(q){
-    return tgSend("⚠️ Σεισμός " + fmt1(q.mag) + (q.mt ? " (" + q.mt + ")" : "") + ", " + agoText(q.t) + "\n" + Math.round(q.km) + " km " + q.dir +
-      " από το σπίτι · " + q.reg + " · βάθος " + Math.round(q.depth) + " km\nhttps://www.seismicportal.eu/eventdetails.html?unid=" + encodeURIComponent(q.id))
+    return tgSend(_t("⚠️ Σεισμός ") + fmt1(q.mag) + (q.mt ? " (" + q.mt + ")" : "") + ", " + agoText(q.t) + "\n" + Math.round(q.km) + " km " + q.dir +
+      _t(" από το σπίτι · ") + q.reg + _t(" · βάθος ") + Math.round(q.depth) + " km\nhttps://www.seismicportal.eu/eventdetails.html?unid=" + encodeURIComponent(q.id))
       .then(function(ok){ if(ok){ eqSent.push(q.id); eqSent = eqSent.slice(-50); store("eq_sent", eqSent); } });
   }));
 }
 
 /* ---------- markup: banner ---------- */
 var ban = document.createElement("div"); ban.id = "eq-banner"; ban.setAttribute("role", "status");
-ban.innerHTML = '<span id="eq-txt"></span><button type="button" id="eq-close">Εντάξει</button>';
+ban.innerHTML = _t('<span id="eq-txt"></span><button type="button" id="eq-close">Εντάξει</button>');
 document.body.appendChild(ban);
 $("eq-close").addEventListener("click", function(e){
   e.stopPropagation();
   eqHidden.push(ban.dataset.id); eqHidden = eqHidden.slice(-50); store("eq_hidden", eqHidden); drawBanner();
 });
 
-/* ---------- εντολές Telegram: πότισμα, τρέξιμο, σεισμοί, αεροπλάνα ---------- */
+/* ---------- Telegram commands: watering, running, earthquakes, planes ---------- */
 function plain(c){ return c.normalize ? c.normalize("NFD").replace(/[̀-ͯ]/g, "") : c; }
 function ensureWx(){ return WX && Date.now() - WXT < 3600000 ? Promise.resolve() : loadWx(); }
 var prevCmd = window.tgCommand;
 window.tgCommand = function(c){
   var p = plain(c);
   if(/^(ποτισμα|potisma|water)$/.test(p)) return ensureWx().then(function(){
-    if(!WX) return "Ο καιρός δεν φορτώθηκε, δοκίμασε σε λίγο.";
+    if(!WX) return _t("Ο καιρός δεν φορτώθηκε, δοκίμασε σε λίγο.");
     var g = gardenCalc();
     return "🪴 " + g.verdict + "\n" + g.why + (g.when ? "\n" + g.when.replace(/<[^>]+>/g, "") : "") + (g.frost ? "\n❄️ " + g.frost : "");
   });
   if(/^(τρεξιμο|trexim[oο]|run)$/.test(p)) return ensureWx().then(function(){
-    if(!WX) return "Ο καιρός δεν φορτώθηκε, δοκίμασε σε λίγο.";
+    if(!WX) return _t("Ο καιρός δεν φορτώθηκε, δοκίμασε σε λίγο.");
     var r = runCalc(), lv = level(r.cur.s);
-    return "🏃 " + (r.inside ? "Τώρα " + r.cur.s + "/100, " + lv[0] : "Τώρα εκτός ωρών") +
-      (r.best ? "\nΚαλύτερη ώρα " + (r.tomorrow ? "αύριο " : "σήμερα ") + hm(r.best.d) + " (" + r.best.s + ")" : "") + (r.tip ? "\n" + r.tip : "");
+    return "🏃 " + (r.inside ? _t("Τώρα ") + r.cur.s + "/100, " + lv[0] : _t("Τώρα εκτός ωρών")) +
+      (r.best ? _t("\nΚαλύτερη ώρα ") + (r.tomorrow ? _t("αύριο ") : _t("σήμερα ")) + hm(r.best.d) + " (" + r.best.s + ")" : "") + (r.tip ? "\n" + r.tip : "");
   });
   if(/^(σεισμοι|seismoi|quakes?)$/.test(p)) return loadQuakes().then(function(){
-    if(!EQ.length) return "🌍 Κανένας σεισμός πάνω από " + fmt1(QUAKES.minMag) + " αυτή την εβδομάδα.";
-    return "🌍 Τελευταίοι σεισμοί:\n" + EQ.slice(0, 3).map(function(q){
+    if(!EQ.length) return _t("🌍 Κανένας σεισμός πάνω από ") + fmt1(QUAKES.minMag) + _t(" αυτή την εβδομάδα.");
+    return _t("🌍 Τελευταίοι σεισμοί:\n") + EQ.slice(0, 3).map(function(q){
       return fmt1(q.mag) + " · " + Math.round(q.km) + " km " + q.dir + " · " + q.reg + " · " + agoText(q.t);
     }).join("\n");
   });
   if(/^(αεροπλανα|aeroplana|planes?)$/.test(p)) return fetchPlanes().then(function(r){
     return routesFor(r.ac.slice(0, 3)).then(function(){
-      if(!r.ac.length) return "✈️ Κανένα αεροσκάφος στον αέρα μέσα σε " + PLANES.radiusKm + " km.";
-      return "✈️ " + r.ac.length + " αεροσκάφη σε " + PLANES.radiusKm + " km. Πιο κοντά:\n" + r.ac.slice(0, 3).map(function(x){
+      if(!r.ac.length) return _t("✈️ Κανένα αεροσκάφος στον αέρα μέσα σε ") + PLANES.radiusKm + " km.";
+      return "✈️ " + r.ac.length + _t(" αεροσκάφη σε ") + PLANES.radiusKm + _t(" km. Πιο κοντά:\n") + r.ac.slice(0, 3).map(function(x){
         return (x.cs || x.reg) + (x.al ? " " + x.al : "") + " · " + (x.ft != null ? thou(x.ft) + " ft" : "") + " · " + fmt1(x.km) + " km " + x.dir +
           (x.phase ? " · " + PHASE[x.phase].slice(2).toLowerCase() : "") + (routeTxt(x) ? " · " + routeTxt(x) : "");
       }).join("\n");
     });
-  }, function(){ return "✈️ Τα αεροσκάφη δεν φορτώθηκαν, δοκίμασε σε λίγο."; });
+  }, function(){ return _t("✈️ Τα αεροσκάφη δεν φορτώθηκαν, δοκίμασε σε λίγο."); });
   return prevCmd ? prevCmd(c) : null;
 };
 
-/* ---------- οθόνη 4: ανανέωση αεροπλάνων όσο φαίνεται ---------- */
+/* ---------- screen 4: refresh planes while it is showing ---------- */
 var prevShown = window.onScreenShown;
 window.onScreenShown = function(n){
   if(prevShown) prevShown(n);
   if(n === 3){ drawGarden(); drawRun(); drawQuakes(); if(Date.now() - PL.t > 45000) planesTick(); else { drawPlanes(); clearTimeout(plTimer); plTimer = setTimeout(planesTick, PLANES.everySec * 1000); } }
 };
 
-/* ---------- δεδομένα δοκιμής (?demo=1) ---------- */
+/* ---------- demo data (?demo=1) ---------- */
 function demoWx(){
   var now = new Date(), d0 = new Date(now); d0.setHours(0, 0, 0, 0); d0.setDate(d0.getDate() - 3);
   var H = { time: [], temperature_2m: [], apparent_temperature: [], dew_point_2m: [], wind_speed_10m: [], precipitation_probability: [], precipitation: [],
@@ -647,14 +647,14 @@ function demoPlanes(){
 }
 function demoQuakes(){
   var n = Date.now();
-  var big = /[?&]eqbanner=1/.test(location.search);   // δοκιμή του banner
+  var big = /[?&]eqbanner=1/.test(location.search);   // banner test
   return [[big ? 4.3 : 3.6, 68, 40, 12, 22, "CENTRAL GREECE"], [3.4, 140, 160, 300, 10, "AEGEAN SEA"], [3.1, 210, 220, 1500, 18, "SOUTHERN GREECE"],
           [3.8, 260, 110, 3100, 9, "DODECANESE ISLANDS, GREECE"], [3.2, 95, 330, 6000, 7, "GREECE"]].map(function(x, i){
     return { id: "demo" + i, mag: x[0], km: x[1], dir: compass(x[2]), t: n - x[3] * 60000, depth: x[4], reg: regionGr(x[5]), mt: "ML" };
   });
 }
 
-/* ---------- εκκίνηση ---------- */
+/* ---------- start-up ---------- */
 loadWx(); loadQuakes();
 setInterval(loadWx, 30 * 60000);
 setInterval(loadQuakes, QUAKES.everyMin * 60000);
