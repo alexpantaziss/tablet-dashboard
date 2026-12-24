@@ -342,6 +342,16 @@ function runCalc(){
   }
   return { cur: cur, inside: inside, c: c, best: best, tomorrow: tomorrow, tip: tip };
 }
+// Για την οθόνη «Αύριο»: η καλύτερη αυριανή ώρα, ή null
+window.runTomorrow = function(){
+  if(!WX) return null;
+  var t = new Date(), day = new Date(t.getFullYear(), t.getMonth(), t.getDate() + 1).toDateString(), best = null;
+  hours().forEach(function(h){
+    if(h.d.toDateString() !== day || !inHM(h.d, [RUN.from, RUN.to])) return;
+    var s = runScore(h).s; if(!best || s > best.s) best = { d: h.d, s: s, word: level(s)[0] };
+  });
+  return best;
+};
 function drawRun(){
   if(!WX || !$("run-body")) return;
   var r = runCalc(), cur = r.cur, lv = level(cur.s), aq = cur.aq;
@@ -579,7 +589,7 @@ $("eq-close").addEventListener("click", function(e){
 function plain(c){ return c.normalize ? c.normalize("NFD").replace(/[̀-ͯ]/g, "") : c; }
 function ensureWx(){ return WX && Date.now() - WXT < 3600000 ? Promise.resolve() : loadWx(); }
 var prevCmd = window.tgCommand;
-window.tgCommand = function(c){
+window.tgCommand = function(c, text){
   var p = plain(c);
   if(/^(ποτισμα|potisma|water)$/.test(p)) return ensureWx().then(function(){
     if(!WX) return "Ο καιρός δεν φορτώθηκε, δοκίμασε σε λίγο.";
@@ -607,7 +617,7 @@ window.tgCommand = function(c){
       }).join("\n");
     });
   }, function(){ return "✈️ Τα αεροσκάφη δεν φορτώθηκαν, δοκίμασε σε λίγο."; });
-  return prevCmd ? prevCmd(c) : null;
+  return prevCmd ? prevCmd(c, text) : null;
 };
 
 /* ---------- οθόνη 4: ανανέωση αεροπλάνων όσο φαίνεται ---------- */

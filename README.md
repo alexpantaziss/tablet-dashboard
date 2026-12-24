@@ -18,6 +18,8 @@
 | **Σύρσιμο αριστερά:** εφημερεύοντα φαρμακεία, ποιότητα αέρα και κατάσταση πηγών | **Ξανά αριστερά:** ημερολόγιο μήνα και τα επόμενα γεγονότα |
 | ![Πρωινή λειτουργία](docs/screenshots/morning.png) | ![Νύχτα](docs/screenshots/night.png) |
 | **Πρωί (καθημερινές 06:30 έως 09:30):** μεγάλα τα λεωφορεία. Δευτέρα έως Τετάρτη 07:30-08:10: μία σταθερή οθόνη με τον χρόνο διαδρομής στη θέση των λεωφορείων | **Νύχτα:** μόνο ρολόι, καιρός και φαρμακείο που εφημερεύει |
+| ![Αύριο](docs/screenshots/tomorrow.png) | ![Ψώνια](docs/screenshots/shopping.png) |
+| **Βράδυ (21:00 έως 23:30):** η αυριανή μέρα, πάνω από τις φωτογραφίες | **Λίστα για ψώνια:** στη θέση του Coffee corner όσο έχει κάτι |
 
 Τα screenshots έχουν δοκιμαστικά δεδομένα (`?demo=1`) και ζωγραφιστές φωτογραφίες.
 
@@ -46,6 +48,10 @@
 - **Ψηφιακή κορνίζα** (η προεπιλεγμένη οθόνη όλη μέρα): φωτογραφίες από κοινόχρηστο album iCloud, μία το λεπτό με απλό crossfade. Κάτω λωρίδα με ρολόι, θερμοκρασία και επόμενο γεγονός, και μόνο όταν χρειάζεται βροχή, σεισμός ή χρόνος διαδρομής. Ένα άγγιγμα δείχνει το dashboard, μετά από 3 λεπτά χωρίς άγγιγμα γυρίζει στην κορνίζα. Τις ημέρες γραφείου (Δευτέρα έως Τετάρτη 07:30-08:10, `CONFIG.COMMUTE`) ανοίγει μόνο του η πρωινή οθόνη: μία οθόνη, χωρίς σύρσιμο, χωρίς τελείες σελίδων και χωρίς επιστροφή στην κορνίζα.
 - **Φωτογραφίες iCloud** απευθείας από το tablet (CloudKit, όπως η σελίδα του album), χωρίς υπολογιστή. Κατεβαίνουν μία φορά, μικραίνουν σε 1280x800 και μένουν στο tablet (IndexedDB). Έλεγχος για νέες κάθε 30 λεπτά. Αν σταματήσει το link, συνεχίζει με όσες έχει και το λέει στην κάρτα Σύστημα και στο Telegram `status`.
 - **Βίντεο στην κορνίζα:** τα βίντεο του album παίζουν ανάμεσα στις φωτογραφίες, πάντα χωρίς ήχο και με streaming (δεν αποθηκεύονται στο tablet). Παίζουν το πολύ `FRAME.videoMaxSec` δευτερόλεπτα (προεπιλογή 15). Αν ένα βίντεο δεν ξεκινήσει, μένει η φωτογραφία και συνεχίζει με την επόμενη. Θέλει autoplay χωρίς άγγιγμα στο WebView της εφαρμογής kiosk (`setMediaPlaybackRequiresUserGesture(false)`). Κλείνει με `FRAME.videos: false`.
+- **Σαν σήμερα:** μία στις 4 φωτογραφίες της κορνίζας (`FRAME.memoryEvery`) είναι από την ίδια μέρα άλλης χρονιάς, με λεζάντα «Σαν σήμερα, πριν 4 χρόνια · Νάξος». Αν δεν υπάρχει, από έως 3 μέρες πριν ή μετά (`FRAME.memoryNearDays`). Η ημερομηνία και η τοποθεσία διαβάζονται από το EXIF. Το όνομα του τόπου βρίσκεται μέσα στο tablet, οι συντεταγμένες δεν στέλνονται πουθενά. Το `status` λέει πόσες φωτογραφίες έχουν στοιχεία.
+- **Οθόνη «Αύριο»:** 21:00 έως 23:30 (`CONFIG.TOMORROW`), πάνω από τις φωτογραφίες: πρόγραμμα, καιρός με συμβουλή, αν είναι μέρα γραφείου (όχι στις επίσημες αργίες) και καλύτερη ώρα για τρέξιμο.
+- **Ψώνια** από το Telegram: `ψώνια γάλα, καφές` προσθέτει, `ψώνια` δείχνει τη λίστα, `ψώνια σβήσε γάλα` ή `ψώνια σβήσε όλα` σβήνει. Στο tablet, ένα άγγιγμα σημαίνει «το πήρα».
+- **Γενέθλια** από το Telegram (`γενέθλια Μαρία 14/3/1988`, το έτος προαιρετικό, `γενέθλια σβήσε Μαρία`) ή από το `BIRTHDAYS` του config. Φαίνονται στην κορνίζα και στο ημερολόγιο, και έρχεται μήνυμα την προηγούμενη μέρα και την ίδια. Μαζί με τα ψώνια, μένουν στο tablet: αν σβήσεις τα δεδομένα της εφαρμογής, χάνονται.
 - **Χρόνος διαδρομής** με το [TomTom Routing API](https://developer.tomtom.com/routing-api/documentation): κύρια διαδρομή χωρίς διόδια (`avoid=tollRoads`) με λεπτά, ώρα άφιξης αν φύγεις τώρα, καθυστέρηση από κίνηση και όνομα διαδρομής. Από κάτω μικρή σύγκριση με την πιο γρήγορη διαδρομή με διόδια (π.χ. «Με Αττική Οδό: 31 λεπ. (διόδια)»), τονισμένη όταν κερδίζει πάνω από 10 λεπτά. Μόνο Δευτέρα έως Τετάρτη 07:30-08:20, κάθε 3 λεπτά (δύο κλήσεις, ή μία με `compareTolls: false`). Καμία κλήση εκτός παραθύρου. Μετά τις 08:10 ο χρόνος μένει στη λωρίδα της κορνίζας.
 - **Χρονόμετρο** (κουμπί πάνω δεξιά): αντίστροφη μέτρηση με έτοιμους χρόνους και χρονόμετρο με γύρους. Στο τέλος ήχος για 30 δευτερόλεπτα ή μέχρι να αγγίξεις την οθόνη, και απαλό αναβόσβημα. Όσο τρέχει, φαίνεται στην μπάρα, στην κορνίζα και στη νυχτερινή οθόνη, και συνεχίζει μετά από ανανέωση της σελίδας.
 - **Φωτεινό θέμα τη μέρα, σκούρο μετά τη δύση** (ώρες από το Open-Meteo).
@@ -65,6 +71,10 @@ dashboard/
   dashboard-frame.js             κορνίζα, φωτογραφίες iCloud, θέμα μέρας και νύχτας
   dashboard-traffic.js           χρόνος διαδρομής (TomTom)
   dashboard-timer.js             χρονόμετρο: αντίστροφη μέτρηση και χρονόμετρο με γύρους
+  dashboard-lists.js             ψώνια και γενέθλια
+  dashboard-tomorrow.js          βραδινή οθόνη «Αύριο»
+  dashboard-places.js            πόλεις και χωριά για τη λεζάντα «Σαν σήμερα» (GeoNames)
+  dashboard-ai.js                συνομιλία με το Gemini στο Telegram (κλειστή από προεπιλογή)
   dashboard-kiosk.js             γέφυρα με τη δική μας εφαρμογή kiosk: screenshot, υγεία, φωτεινότητα
   dashboard-config.example.js    πρότυπο για τις προσωπικές ρυθμίσεις
   dashboard-secrets.example.js   πρότυπο για τα μυστικά (κλειδί TomTom, link του album)
@@ -78,7 +88,7 @@ tools/
 2. **Δοκιμή στον υπολογιστή.** Άνοιξε το `dashboard/dashboard.html` στον browser. Με `?demo=1` στο τέλος της διεύθυνσης βλέπεις δοκιμαστικά δεδομένα.
 3. **Στο tablet.** Ενεργοποίησε το USB debugging και αντίγραψε τα αρχεία:
    ```
-   adb push dashboard/dashboard.html dashboard/dashboard-extras.js dashboard/dashboard-calendar.js dashboard/dashboard-spotify.js dashboard/dashboard-busmap.js dashboard/dashboard-outdoor.js dashboard/dashboard-frame.js dashboard/dashboard-traffic.js dashboard/dashboard-kiosk.js dashboard/dashboard-config.js dashboard/dashboard-secrets.js /sdcard/Download/
+   adb push dashboard/dashboard.html dashboard/dashboard-extras.js dashboard/dashboard-calendar.js dashboard/dashboard-spotify.js dashboard/dashboard-busmap.js dashboard/dashboard-outdoor.js dashboard/dashboard-frame.js dashboard/dashboard-traffic.js dashboard/dashboard-timer.js dashboard/dashboard-lists.js dashboard/dashboard-tomorrow.js dashboard/dashboard-places.js dashboard/dashboard-ai.js dashboard/dashboard-kiosk.js dashboard/dashboard-config.js dashboard/dashboard-secrets.js /sdcard/Download/
    ```
    Αντί για adb μπορείς να τα αντιγράψεις και μέσω USB στον φάκελο Download.
    Το WebView κρατάει τα .js στην cache: όταν αλλάζεις ένα αρχείο, άλλαξε και το `?v=...` στις γραμμές `<script>` του `dashboard.html`.
@@ -111,6 +121,7 @@ tools/
 - Το δημόσιο link ενός album iCloud δείχνει σε όποιον το έχει τις φωτογραφίες, το όνομα και το email του κατόχου. Οι φωτογραφίες κρατούν και τα στοιχεία GPS. Κράτα το tablet στο σπίτι και άλλαξε τα κλειδιά αν το δώσεις σε κάποιον.
 - Το [fsa-efimeries.gr](https://fsa-efimeries.gr/) δεν ανοίγει σε Android 8, γιατί η αρχή πιστοποίησης που χρησιμοποιεί είναι άγνωστη σε αυτή την έκδοση. Γι' αυτό τα φαρμακεία έρχονται από το vrisko.gr.
 - Τα δεδομένα ΟΑΣΑ έρχονται από το δημόσιο API του telematics.oasa.gr, ο καιρός από το Open-Meteo, οι αργίες από το δημόσιο ημερολόγιο της Google, οι φωτογραφίες από το CloudKit της Apple (η ίδια κλήση που κάνει η σελίδα του album) και η κίνηση από το TomTom.
+- Τα ονόματα τόπων στο `dashboard-places.js` είναι από το [GeoNames](https://www.geonames.org/), με άδεια [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 - Το CloudKit των κοινόχρηστων album δεν είναι επίσημα τεκμηριωμένο API. Αν η Apple το αλλάξει, η κορνίζα συνεχίζει με τις φωτογραφίες που έχει και το λέει στο Σύστημα.
 
 ## Άδεια

@@ -32,6 +32,11 @@ var LOCAL = {
     { name: "Αργίες", color: "#ff8fb1", url: "https://calendar.google.com/calendar/ical/el.greek%23holiday%40group.v.calendar.google.com/public/basic.ics" }
   ],
 
+  // Γενέθλια: μπαίνουν και από το Telegram («γενέθλια Μαρία 14/3/1988»). Το έτος είναι προαιρετικό.
+  BIRTHDAYS: [
+    // { name: "Μαρία", date: "14/3/1988" }
+  ],
+
   // Ενημέρωση από απόσταση (Telegram "update", μόνο με την εφαρμογή kiosk-app): το repo στο GitHub, μορφή "χρήστης/repo"
   UPDATE_REPO: "",
 

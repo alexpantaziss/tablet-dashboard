@@ -297,6 +297,7 @@ var TG_KEYS = { keyboard: [
   ["📸 Οθόνη", "📷 Κάμερα", "🎥 Βίντεο"],
   ["✅ Κατάσταση", "❤️ Υγεία", "🔄 Ανανέωση"],
   ["🌱 Πότισμα", "🏃 Τρέξιμο", "🌍 Σεισμοί"],
+  ["🛒 Ψώνια", "🎂 Γενέθλια"],
   ["✈️ Αεροπλάνα", "⬇️ Ενημέρωση", "❓ Βοήθεια"]
 ], resize_keyboard: true, is_persistent: true };
 // Το μενού "/" του Telegram δέχεται μόνο λατινικά ονόματα: κάθε όνομα είναι ήδη εντολή που καταλαβαίνει το dashboard.
@@ -304,6 +305,7 @@ var TG_MENU = [
   ["screenshot", "📸 Φωτογραφία της οθόνης"], ["camera", "📷 Φωτογραφία δωματίου"], ["video", "🎥 Βίντεο δωματίου, 10 δευτ."],
   ["status", "✅ Κατάσταση dashboard"], ["health", "❤️ Μπαταρία, μνήμη, Wi-Fi του tablet"], ["refresh", "🔄 Ξαναφόρτωμα του dashboard"],
   ["water", "🌱 Χρειάζεται πότισμα;"], ["run", "🏃 Καιρός για τρέξιμο"], ["quakes", "🌍 Πρόσφατοι σεισμοί"], ["planes", "✈️ Αεροπλάνα από πάνω"],
+  ["shop", "🛒 Λίστα για ψώνια: shop γάλα, καφές"], ["birthdays", "🎂 Γενέθλια: birthdays Μαρία 14/3/1988"],
   ["timer", "⏱ Αντίστροφη μέτρηση: timer 10 (λεπτά), timer stop"],
   ["update", "⬇️ Νέα έκδοση του dashboard από το GitHub"], ["rollback", "↩️ Επιστροφή στην προηγούμενη έκδοση του dashboard"],
   ["upgrade", "⬆️ Νέα έκδοση της εφαρμογής (θέλει πάτημα στο tablet)"], ["help", "❓ Όλες οι εντολές"]
@@ -311,6 +313,8 @@ var TG_MENU = [
 var TG_HELP = "Πάτα ένα κουμπί από κάτω ή γράψε την εντολή:\n" +
   "📸 οθόνη · 📷 κάμερα · 🎥 βίντεο\n✅ κατάσταση · ❤️ υγεία · 🔄 ανανέωση\n🌱 πότισμα · 🏃 τρέξιμο · 🌍 σεισμοί · ✈️ αεροπλάνα\n" +
   "⏱ timer 10 (αντίστροφη μέτρηση 10 λεπτών) · timer stop\n" +
+  "🛒 ψώνια γάλα, καφές (προσθήκη) · ψώνια (η λίστα) · ψώνια σβήσε γάλα · ψώνια σβήσε όλα\n" +
+  "🎂 γενέθλια Μαρία 14/3/1988 (το έτος προαιρετικό) · γενέθλια (η λίστα) · γενέθλια σβήσε Μαρία\n" +
   "⬇️ ενημέρωση (dashboard) · ↩️ επαναφορά · ⬆️ αναβάθμιση (εφαρμογή)\nΌλες υπάρχουν και στο μενού / δίπλα στο πεδίο κειμένου." +
   (window.SECRETS && SECRETS.GEMINI_KEY && window.CONFIG && CONFIG.AI && CONFIG.AI.telegram ?"\n🤖 Ό,τι άλλο γράψεις, απαντά το Gemini. «ξέχνα» = νέα συζήτηση." : "");
 function tgReply(text){ return tgApi("sendMessage", { chat_id:TELEGRAM.chatId, text:text, reply_markup:JSON.stringify(TG_KEYS) }).catch(function(){}); }
@@ -321,25 +325,32 @@ function tgSetMenu(){
   tgApi("setMyCommands", { commands: JSON.stringify(TG_MENU.map(function(c){ return { command:c[0], description:c[1] }; })) })
     .then(function(j){ if(j && j.ok) try{ localStorage.setItem("hcc_tg_menu", ver); }catch(e){} }).catch(function(){});
 }
+// "📸 Οθόνη" -> "Οθόνη", "/screenshot@bot" -> "screenshot"
+function tgClean(t){ return t.trim().replace(/^[^A-Za-z0-9Ͱ-Ͽἀ-῿\/]+/, "").replace(/^\//, "").replace(/^([A-Za-z_]+)@\S+/, "$1").trim(); }
+// Λίστες (ψώνια, γενέθλια): δεν χάνεται κανένα μήνυμα, ούτε όταν έρχονται πολλά μαζί ούτε όταν το tablet ήταν κλειστό
+function tgIsData(c){ return !!(window.tgDataCmd && tgDataCmd(c)); }
 var tgOffset = 0, tgBusy=false;
 function pollTelegram(){
   if(DEMO || typeof TELEGRAM==="undefined" || !TELEGRAM.botToken || !TELEGRAM.chatId || tgBusy) return;
   tgBusy=true;
   tgApi("getUpdates", tgOffset ? { offset:tgOffset, timeout:0 } : { timeout:0 }).then(function(j){
     if(!j.ok) return;
-    var cmds=[], raws=[];
+    var cmds=[], raws=[], data=[];
     j.result.forEach(function(u){
       tgOffset = u.update_id+1;
       var m=u.message; if(!m || String(m.chat.id)!==String(TELEGRAM.chatId) || !m.text) return;
+      var cl=tgClean(m.text), lc=cl.toLowerCase();
+      if(tgIsData(lc)){ data.push([lc, m.text.trim()]); return; }
       if(Date.now()/1000 - m.date > 600) return;   // αγνόησε παλιά μηνύματα (π.χ. μετά από reboot)
-      // "📸 Οθόνη" -> "οθόνη", "/screenshot@bot" -> "screenshot"
       raws.push(m.text.trim());
-      cmds.push(m.text.trim().replace(/^[^A-Za-z0-9Ͱ-Ͽἀ-῿\/]+/, "").replace(/^\//, "").replace(/@\S+$/, "").trim().toLowerCase());
+      cmds.push(lc);
     });
-    if(!cmds.length) return;
+    if(!cmds.length && !data.length) return;
     // επιβεβαίωση στο Telegram ότι διαβάστηκαν, ώστε να μην ξανατρέξουν μετά το reload
     return tgApi("getUpdates", { offset:tgOffset, timeout:0 }).then(function(){
-      return tgHandle(cmds[cmds.length-1], raws[raws.length-1]);
+      var chain=Promise.resolve();
+      data.forEach(function(d){ chain=chain.then(function(){ return tgHandle(d[0], d[1]); }); });
+      return chain.then(function(){ if(cmds.length) return tgHandle(cmds[cmds.length-1], raws[raws.length-1]); });
     });
   }).catch(function(){}).then(function(){ tgBusy=false; });
 }
@@ -360,8 +371,9 @@ function tgHandle(c, raw){
           return tgReply(msg);
         });
       }
-      // εντολές από άλλα αρχεία (π.χ. dashboard-outdoor.js): window.tgCommand(c) επιστρέφει κείμενο ή Promise
-      var ext = typeof window.tgCommand==="function" ? window.tgCommand(c) : null;
+      // εντολές από άλλα αρχεία (π.χ. dashboard-outdoor.js): window.tgCommand(c, text) επιστρέφει κείμενο ή Promise.
+      // text: το ίδιο μήνυμα με τα κεφαλαία του, για ονόματα
+      var ext = typeof window.tgCommand==="function" ? window.tgCommand(c, tgClean(raw||"")||c) : null;
       if(ext) return Promise.resolve(ext).then(function(t){ return t ? tgReply(t) : null; });
       if(/^(βοήθεια|βοηθεια|help|start|εντολές|εντολες)$/.test(c)) return tgReply(TG_HELP);
       // ό,τι δεν είναι εντολή πάει στο AI (dashboard-ai.js), αν έχει οριστεί κλειδί

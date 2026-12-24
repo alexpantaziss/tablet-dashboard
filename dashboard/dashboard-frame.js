@@ -14,6 +14,9 @@
    Βίντεο του album (FRAME.videos): μπαίνουν στην ίδια σειρά με τις φωτογραφίες, χωρίς ήχο, με streaming (δεν αποθηκεύονται στο tablet,
    το link ανανεώνεται πριν παίξουν). Παίζουν το πολύ FRAME.videoMaxSec δευτερόλεπτα. Αν ένα βίντεο δεν ξεκινήσει (δεν παίζει η μορφή,
    δεν επιτρέπεται το autoplay, δεν υπάρχει δίκτυο), η κορνίζα μένει στη φωτογραφία και συνεχίζει με την επόμενη.
+   Σαν σήμερα: μία στις FRAME.memoryEvery φωτογραφίες είναι από την ίδια μέρα άλλης χρονιάς (αν δεν υπάρχει, από λίγες μέρες πριν ή μετά),
+   με λεζάντα πάνω αριστερά. Ημερομηνία και τοποθεσία: από το EXIF, αλλιώς η ημερομηνία από το album. Το όνομα του τόπου βρίσκεται
+   στο tablet (dashboard-places.js), οι συντεταγμένες δεν στέλνονται πουθενά.
    Θέμα: φωτεινό από την ανατολή ως τη δύση, σκούρο μετά (ώρες από τον καιρό του Open-Meteo).
    Δοκιμή: ?demo=1 (κορνίζα με δοκιμαστικές φωτογραφίες), &view=dashboard, &theme=dark ή light, &traffic=1 */
 (function(){
@@ -86,6 +89,10 @@ var css =
   "#fr-next{position:absolute;right:1.25rem;top:50%;width:4.5rem;height:4.5rem;margin-top:-2.25rem;border:0;border-radius:50%;padding:0;" +
     "background:rgba(0,0,0,.38);color:#fff;font-size:2.75rem;line-height:4.25rem;text-align:center;opacity:.8;-webkit-tap-highlight-color:transparent}" +
   "#fr-next:active{background:rgba(0,0,0,.6);opacity:1}" +
+  /* λεζάντα «Σαν σήμερα» */
+  "#fr-cap{position:absolute;left:2.25rem;top:1.75rem;max-width:70%;font-size:1.5rem;font-weight:600;line-height:1.3;padding:.5rem 1.125rem;border-radius:999px;" +
+    "background:rgba(0,0,0,.55);color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none}" +
+  "#fr-cap:empty{display:none}" +
   "#fr-empty{position:absolute;left:0;right:0;top:40%;text-align:center;color:#98989f;font-size:1.375rem;display:none}" +
   "@media (prefers-reduced-motion:reduce){.fr-layer{transition:none}}";
 var st = document.createElement("style"); st.textContent = css; document.head.appendChild(st);
@@ -95,8 +102,9 @@ fr.innerHTML =
   '<div class="fr-layer" id="fr-a"><div class="fr-side"></div><img alt=""><video muted playsinline preload="auto" disablepictureinpicture></video></div>' +
   '<div class="fr-layer" id="fr-b"><div class="fr-side"></div><img alt=""><video muted playsinline preload="auto" disablepictureinpicture></video></div>' +
   '<div id="fr-empty"></div>' +
+  '<div id="fr-cap"></div>' +
   '<button id="fr-next" type="button" aria-label="Επόμενη φωτογραφία">&#8250;</button>' +
-  '<div id="fr-strip"><div id="fr-chips"><div class="fr-chip" id="fr-car"></div><div class="fr-chip" id="fr-rain"></div><div class="fr-chip" id="fr-eq"></div><div class="fr-chip" id="fr-tm"></div></div>' +
+  '<div id="fr-strip"><div id="fr-chips"><div class="fr-chip" id="fr-bd"></div><div class="fr-chip" id="fr-car"></div><div class="fr-chip" id="fr-rain"></div><div class="fr-chip" id="fr-eq"></div><div class="fr-chip" id="fr-tm"></div></div>' +
   '<div id="fr-main"><div id="fr-clock">--:--</div><div class="fr-i" id="fr-wx"></div><div class="fr-i" id="fr-ev"></div></div></div>';
 document.body.appendChild(fr);
 
@@ -125,6 +133,110 @@ function pGet(id){ return DB ? tx("readonly", function(s){ return s.get(id); }) 
 function pPut(rec){ if(DB) return tx("readwrite", function(s){ s.put(rec); }); MEM[rec.id] = rec; return Promise.resolve(); }
 function pDel(id){ if(DB) return tx("readwrite", function(s){ s.delete(id); }); delete MEM[id]; return Promise.resolve(); }
 function pKeys(){ return DB ? tx("readonly", function(s){ return s.getAllKeys(); }) : Promise.resolve(Object.keys(MEM)); }
+
+/* =====================================================================
+   Πότε και πού τραβήχτηκε κάθε φωτογραφία: META[id] = { d: "2022-08-14", la, lo }. Κενό {} = δεν έχει στοιχεία.
+   Μένει στο localStorage, χωριστά από τις εικόνες, για να μη διαβάζονται όλες.
+   ===================================================================== */
+var META = (!DEMO && (load("photo_meta") || {}).v) || {}, metaVer = 0;
+function ymdOf(y, m, d){ return y + "-" + pad(m) + "-" + pad(d); }
+function metaSave(){ metaVer++; if(!DEMO) store("photo_meta", META); }
+// EXIF από την αρχή ενός JPEG: ημερομηνία λήψης (τοπική ώρα) και συντεταγμένες. Ό,τι δεν διαβάζεται απλώς λείπει.
+function exif(buf){
+  var out = {};
+  try{
+    var v = new DataView(buf), p = 2;
+    if(v.getUint16(0) !== 0xFFD8) return out;
+    while(p + 10 < v.byteLength){
+      var mk = v.getUint16(p), len = v.getUint16(p + 2);
+      if((mk & 0xFF00) !== 0xFF00 || mk === 0xFFDA) return out;
+      if(mk === 0xFFE1 && v.getUint32(p + 4) === 0x45786966) break;     // "Exif"
+      p += 2 + len;
+    }
+    var T = p + 10, le = v.getUint16(T) === 0x4949;
+    var u16 = function(o){ return v.getUint16(T + o, le); }, u32 = function(o){ return v.getUint32(T + o, le); };
+    var ifd = function(o){ var r = {}, n = u16(o); for(var i = 0; i < n; i++) r[u16(o + 2 + 12 * i)] = o + 2 + 12 * i; return r; };
+    var str = function(e){ var n = u32(e + 4), o = n > 4 ? u32(e + 8) : e + 8, s = ""; for(var i = 0; i < n; i++) s += String.fromCharCode(v.getUint8(T + o + i)); return s; };
+    var deg = function(e){ var o = u32(e + 8), r = [0, 1, 2].map(function(i){ var q = u32(o + 8 * i + 4); return q ? u32(o + 8 * i) / q : 0; }); return r[0] + r[1] / 60 + r[2] / 3600; };
+    var I = ifd(u32(4));
+    if(I[0x8769]){ try{
+      var X = ifd(u32(I[0x8769] + 8)), m = X[0x9003] && /^(\d{4}):(\d\d):(\d\d)/.exec(str(X[0x9003]));
+      if(m && +m[1] > 1900 && +m[2] && +m[3]) out.d = m[1] + "-" + m[2] + "-" + m[3];
+    }catch(e){} }
+    if(I[0x8825]){
+      var G = ifd(u32(I[0x8825] + 8));
+      if(G[1] && G[2] && G[3] && G[4]){
+        var la = deg(G[2]) * (/^S/.test(str(G[1])) ? -1 : 1), lo = deg(G[4]) * (/^W/.test(str(G[3])) ? -1 : 1);
+        if((la || lo) && Math.abs(la) <= 90 && Math.abs(lo) <= 180){ out.la = Math.round(la * 1000) / 1000; out.lo = Math.round(lo * 1000) / 1000; }
+      }
+    }
+  }catch(e){}
+  return out;
+}
+function blobExif(blob){ return blob.slice(0, 262144).arrayBuffer().then(exif, function(){ return {}; }); }
+// Για φωτογραφίες που είχαν ήδη κατέβει (χωρίς EXIF, γιατί μίκρυναν): κατεβαίνει μόνο η αρχή του αρχείου
+function headExif(url){
+  return fetchT(url, {}, 30000).then(function(r){
+    if(!r.body || !r.body.getReader) return r.blob().then(blobExif);
+    var rd = r.body.getReader(), parts = [], n = 0;
+    function more(){ return rd.read().then(function(x){ if(x.value){ parts.push(x.value); n += x.value.length; } if(!x.done && n < 131072) return more(); }); }
+    return more().then(function(){ rd.cancel().catch(function(){}); return blobExif(new Blob(parts)); });
+  });
+}
+function setMeta(p, ex){ var m = {}; if(ex.d || p.taken) m.d = ex.d || p.taken; if(ex.la != null){ m.la = ex.la; m.lo = ex.lo; } META[p.id] = m; }
+function fillMeta(list){
+  var want = {}, todo = list.filter(function(p){ want[p.id] = 1; return !META[p.id]; }), fails = 0, n = 0, chain = Promise.resolve();
+  Object.keys(META).forEach(function(k){ if(!want[k]) delete META[k]; });
+  todo.forEach(function(p){
+    if(p.video){ setMeta(p, {}); return; }
+    chain = chain.then(function(){
+      if(fails >= 3) return;                                  // τα links δεν απαντούν: ξανά στον επόμενο έλεγχο
+      return headExif(p.url).then(function(ex){ fails = 0; setMeta(p, ex); if(++n % 20 === 0) metaSave(); }, function(){ fails++; });
+    });
+  });
+  return chain.then(metaSave);
+}
+
+/* ---- Σαν σήμερα ---- */
+var memCache = { k: "", v: [] };
+function memories(){
+  if(F.memoryEvery === 0) return [];
+  var now = new Date(), y = now.getFullYear(), today = new Date(y, now.getMonth(), now.getDate()), ids = poolIds();
+  var k = today.getTime() + "|" + ids.length + "|" + metaVer; if(memCache.k === k) return memCache.v;
+  var near = F.memoryNearDays == null ? 3 : F.memoryNearDays, exact = [], close = [];
+  ids.forEach(function(id){
+    var m = META[id]; if(!m || !m.d) return;
+    var a = m.d.split("-").map(Number), best = null;
+    // και με τις γειτονικές χρονιές, ώστε η 1η Ιανουαρίου να είναι κοντά στην 31η Δεκεμβρίου
+    [y - 1, y, y + 1].forEach(function(yy){
+      var off = Math.abs(Math.round((new Date(yy, a[1] - 1, a[2]) - today) / 86400000));
+      if(yy - a[0] >= 1 && (!best || off < best.off)) best = { id: id, off: off, years: yy - a[0] };
+    });
+    if(!best) return;
+    if(best.off === 0) exact.push(best); else if(best.off <= near) close.push(best);
+  });
+  var v = (exact.length ? exact : close).sort(function(p, q){ return p.years - q.years; });
+  memCache = { k: k, v: v };
+  return v;
+}
+var PL = null;
+function placeOf(la, lo){
+  if(la == null || !window.PLACES) return "";
+  if(!PL) PL = PLACES.split(";").map(function(s){ var a = s.split("|"); return { n: a[0], la: +a[1], lo: +a[2], p: a[3] / 10 }; });
+  var c = Math.cos(la * Math.PI / 180), best = null, bs = 1e9;
+  PL.forEach(function(x){
+    var dy = (x.la - la) * 111.2; if(dy > 25 || dy < -25) return;
+    var dx = (x.lo - lo) * 111.2 * c, km = Math.sqrt(dx * dx + dy * dy);
+    if(km > 3 + 3 * x.p) return;                              // μικρό χωριό: έως 12 km, μεγάλη πόλη: έως 20
+    if(km / x.p < bs){ bs = km / x.p; best = x.n; }           // η μεγάλη πόλη κερδίζει από λίγο μακρύτερα
+  });
+  return best || "";
+}
+function capText(id){
+  var m = memories().filter(function(x){ return x.id === id; })[0]; if(!m) return "";
+  var g = META[id], pl = placeOf(g.la, g.lo);
+  return (m.off ? "Τέτοιες μέρες" : "Σαν σήμερα") + ", πριν " + m.years + (m.years === 1 ? " χρόνο" : " χρόνια") + (pl ? " · " + pl : "");
+}
 
 /* ---- μικραίνει μια εικόνα (blob) ώστε να καλύπτει fitW x fitH, κρατάει και ένα μικροσκοπικό αντίγραφο για τα πλάγια ---- */
 function shrink(blob){
@@ -207,6 +319,12 @@ function chooseVideo(asset, master){
   var ok = cands.filter(function(c){ return c.side >= min; }).sort(function(a, b){ return a.side - b.side || a.rank - b.rank; })[0];
   return ok || cands.sort(function(a, b){ return b.side - a.side || a.rank - b.rank; })[0];
 }
+// Ημερομηνία λήψης όπως τη δίνει το album, στην ώρα του τόπου λήψης αν υπάρχει
+function takenOf(a){
+  var t = field(a, "assetDate"), off = field(a, "timeZoneOffset"); if(typeof t !== "number") return "";
+  var d = new Date(t + (typeof off === "number" ? off * 1000 : -new Date(t).getTimezoneOffset() * 60000));
+  return isNaN(d) ? "" : ymdOf(d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate());
+}
 function listAlbum(){
   var key = albumToken(ALBUM);
   if(!key) return Promise.reject(new Error("λάθος link album"));
@@ -237,11 +355,11 @@ function listAlbum(){
         var ref = field(a, "masterRef"), m = ref && masters[ref.recordName]; if(!m) return;
         if(VIDEO_RE.test(field(m, "itemType") || "")){
           var v = F.videos === false ? null : chooseVideo(a, m);
-          if(v) out.push({ id: "v:" + a.recordName, video: true, url: v.url, added: field(a, "addedDate") || 0 });
+          if(v) out.push({ id: "v:" + a.recordName, video: true, url: v.url, added: field(a, "addedDate") || 0, taken: takenOf(a) });
           return;
         }
         var c = chooseRes(a, m); if(!c) return;
-        out.push({ id: a.recordName + ":" + c.sum, url: c.url, added: field(a, "addedDate") || 0 });
+        out.push({ id: a.recordName + ":" + c.sum, url: c.url, added: field(a, "addedDate") || 0, taken: takenOf(a) });
       });
       return out;
     });
@@ -263,20 +381,22 @@ function syncAlbum(){
       var chain = Promise.all(dels.map(pDel));
       adds.forEach(function(p){
         chain = chain.then(function(){
-          return fetchT(p.url, {}, 60000).then(function(r){ return r.blob(); }).then(shrink).then(function(s){
+          return fetchT(p.url, {}, 60000).then(function(r){ return r.blob(); }).then(function(b){
+            return blobExif(b).then(function(ex){ setMeta(p, ex); metaVer++; return shrink(b); });
+          }).then(function(s){
             s.id = p.id; s.added = p.added; fresh.push(p.id);
             // η πρώτη φωτογραφία φαίνεται αμέσως, χωρίς να περιμένει να κατέβουν όλες
             return pPut(s).then(function(){ if(!urls[front]) return refreshIds([p.id]); });
           }).catch(function(e){ SYNC.err = "μία φωτογραφία δεν κατέβηκε (" + e.message + ")"; });
         });
       });
-      return chain.then(function(){ return { dels: dels, total: list.length }; });
+      return chain.then(function(){ return { dels: dels, total: list.length, all: all }; });
     });
   }).then(function(r){
     SYNC.ok = true; SYNC.lastOk = Date.now(); SYNC.count = r.total; SYNC.err = "";
     store("icloud_sync", { lastOk: SYNC.lastOk });
     mark("Φωτογραφίες iCloud", true);
-    return refreshIds(fresh, r.dels);
+    return refreshIds(fresh, r.dels).then(function(){ return fillMeta(r.all); });
   }).catch(function(e){
     SYNC.ok = false; SYNC.err = e && e.message || "σφάλμα";
     mark("Φωτογραφίες iCloud", false, "το link δεν απαντά, συνεχίζει με " + IDS.length);
@@ -304,15 +424,25 @@ function refreshIds(fresh, dels){
     updateEmpty();
   });
 }
+var sinceMem = 1e9, memPos = 0, curId = null;     // η πρώτη φωτογραφία της μέρας είναι «σαν σήμερα», αν υπάρχει
+function nextMemory(){
+  var M = memories(); if(!M.length || ++sinceMem < (F.memoryEvery || 4)) return null;
+  for(var i = 0; i < M.length; i++){
+    var id = M[memPos++ % M.length].id;
+    if(id !== curId && !vidBad[id]){ sinceMem = 0; return id; }
+  }
+  return null;
+}
 function nextId(){
   if(!order.length) return null;
+  var mem = nextMemory(); if(mem) return mem;
   for(var n = 0; n < 2 * order.length + 2; n++){
     if(pos >= order.length){
       var last = order[order.length - 1]; order = shuffle(poolIds()); if(!order.length) return null;
       if(order.length > 1 && order[0] === last){ order.push(order.shift()); } pos = 0;
     }
     var id = order[pos++];
-    if(!vidBad[id]) return id;    // βίντεο που απέτυχε παραλείπεται ως τον επόμενο έλεγχο του album
+    if(!vidBad[id] && (id !== curId || order.length < 2)) return id;    // βίντεο που απέτυχε παραλείπεται ως τον επόμενο έλεγχο του album
   }
   return null;
 }
@@ -333,11 +463,11 @@ function freeLayer(i){
   if(urls[i]){ img.removeAttribute("src"); URL.revokeObjectURL(urls[i]); urls[i] = null; }
   dropVideo(layers[i].querySelector("video"));
 }
-function crossTo(back, cls){
+function crossTo(back, cls, id){
   var oldIdx = front, g = gen[oldIdx];
   layers[back].className = "fr-layer on" + cls;
   layers[oldIdx].className = layers[oldIdx].className.replace(/\s*\bon\b/, "");
-  front = back; blank = false;
+  front = back; blank = false; curId = id; $("fr-cap").textContent = capText(id);
   setTimeout(function(){ if(oldIdx !== front && gen[oldIdx] === g) freeLayer(oldIdx); }, (F.fadeMs || 1200) + 300);
 }
 function endCur(){ clearTimeout(vidTimer); curVid = null; }
@@ -353,7 +483,7 @@ function showNext(){
     var back = 1 - front, L = layers[back], img = L.querySelector("img"), side = L.querySelector(".fr-side");
     startFree(back);
     var url = URL.createObjectURL(rec.blob);
-    img.onload = function(){ if(seq === showSeq) crossTo(back, rec.tall ? " tall" : ""); };
+    img.onload = function(){ if(seq === showSeq) crossTo(back, rec.tall ? " tall" : "", id); };
     img.onerror = function(){ URL.revokeObjectURL(url); urls[back] = null; pDel(id).then(function(){ refreshIds(); }); };
     side.style.backgroundImage = rec.tall && rec.side ? 'url("' + rec.side + '")' : "none";
     urls[back] = url; img.src = url;
@@ -375,7 +505,7 @@ function showVideo(id){
     vid.onplaying = function(){
       if(started || seq !== showSeq) return;
       started = true; clearTimeout(guard);
-      crossTo(back, vid.videoWidth && vid.videoWidth / vid.videoHeight < 1.25 ? " vid vtall" : " vid");
+      crossTo(back, vid.videoWidth && vid.videoWidth / vid.videoHeight < 1.25 ? " vid vtall" : " vid", id);
       armVideo(vid, seq);
     };
     vid.onerror = function(){ if(started) endVideo(seq); else giveUp(); };
@@ -401,7 +531,7 @@ function stopVideo(){
   if(!busy) return;
   endCur(); showSeq++;
   layers.forEach(function(L){ dropVideo(L.querySelector("video")); });
-  if(/\bvid\b/.test(layers[front].className)) blank = true;
+  if(/\bvid\b/.test(layers[front].className)){ blank = true; $("fr-cap").textContent = ""; }
 }
 function rotate(on){
   clearInterval(rotTimer); rotTimer = null;
@@ -485,6 +615,8 @@ function stripDraw(){
   var ev = window.calNext ? calNext() : null;
   $("fr-ev").textContent = ev ? (ev.allDay ? "📅 " + ev.title : "📅 " + (ev.tomorrow ? "Αύριο: " : ev.day ? ev.day + ": " : "") + ev.title + ", " + hm(ev.start)) : "";
   $("fr-rain").textContent = rainText(w);
+  var bd = window.bdayNow ? bdayNow() : "";              // γενέθλια σήμερα ή αύριο (dashboard-lists.js)
+  $("fr-bd").textContent = bd;
   var tr = window.trafficNow ? trafficNow() : null;
   $("fr-car").innerHTML = tr ? '<span class="dot ' + tr.cls + '"></span>🚗 ' + tr.min + ' λεπ.' : "";
   var q = window.eqNow ? eqNow() : null;
@@ -492,7 +624,7 @@ function stripDraw(){
   // χρονόμετρο: το κείμενο το γράφει κάθε δευτερόλεπτο το dashboard-timer.js (window.timerNow)
   var tm = window.timerNow ? timerNow() : "";
   $("fr-tm").innerHTML = tm;
-  $("fr-chips").className = (tr || q || tm || $("fr-rain").textContent) ? "has" : "";
+  $("fr-chips").className = (bd || tr || q || tm || $("fr-rain").textContent) ? "has" : "";
 }
 window.frameRefresh = function(){ if(frameOn) stripDraw(); };
 
@@ -504,8 +636,14 @@ window.frameRefresh = function(){ if(frameOn) stripDraw(); };
   if(!ALBUM) return "📷 Φωτογραφίες: δεν έχει οριστεί album iCloud";
   if(SYNC.ok === false) return "⚠️ Φωτογραφίες: το link του iCloud δεν απαντά (" + SYNC.err + ")" +
     (SYNC.lastOk ? ", τελευταία επιτυχία " + new Date(SYNC.lastOk).toLocaleString("el-GR") : "") + ". Συνεχίζει με " + IDS.length + " φωτογραφίες.";
-  return "📷 Φωτογραφίες: " + IDS.length + (vidIds().length ? " και " + vidIds().length + " βίντεο" : "") + " από το iCloud" + (SYNC.lastOk ? ", έλεγχος " + hm(new Date(SYNC.lastOk)) : "") + (SYNC.err ? " (" + SYNC.err + ")" : "");
+  return "📷 Φωτογραφίες: " + IDS.length + (vidIds().length ? " και " + vidIds().length + " βίντεο" : "") + " από το iCloud" + (SYNC.lastOk ? ", έλεγχος " + hm(new Date(SYNC.lastOk)) : "") + (SYNC.err ? " (" + SYNC.err + ")" : "") + memStatus();
 });
+function memStatus(){
+  var ids = poolIds(), d = 0, g = 0, M = memories();
+  ids.forEach(function(id){ var m = META[id]; if(m && m.d) d++; if(m && m.la != null) g++; });
+  return "\n🕰 Με ημερομηνία: " + d + " από " + ids.length + ", με τοποθεσία: " + g + ". " +
+    (!M.length ? "Καμία από τέτοιες μέρες." : (M[0].off ? "Τέτοιες μέρες: " : "Σαν σήμερα: ") + M.length + ".");
+}
 
 /* =====================================================================
    Δοκιμαστικές φωτογραφίες (?demo=1): ζωγραφίζονται εδώ, ώστε να μη χρειάζονται αρχεία ή internet
@@ -530,9 +668,11 @@ function demoPhotos(){
         g.lineTo(s.w, s.h); g.fill();
       });
       return new Promise(function(res){ c.toBlob(res, "image/jpeg", 0.9); });
-    }).then(shrink).then(function(r){ r.id = "demo" + n; r.added = n; return pPut(r); });
+    }).then(shrink).then(function(r){ r.id = "demo" + n; r.added = n;
+      if(n === 0){ var t = new Date(); META[r.id] = { d: ymdOf(t.getFullYear() - 4, t.getMonth() + 1, t.getDate()), la: 37.105, lo: 25.376 }; }
+      return pPut(r); });
   });
-  return chain.then(function(){ return refreshIds(); });
+  return chain.then(function(){ metaVer++; return refreshIds(); });
 }
 
 /* =====================================================================

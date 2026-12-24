@@ -131,13 +131,13 @@ function loadCalendar(){
     // δοκιμαστικά ημερολόγια, για να φαίνονται χρώματα και ονόματα και χωρίς dashboard-config.js
     CALENDARS=[{name:"Σπίτι",color:"#64d2ff"},{name:"Δουλειά",color:"#bf9cff"},{name:"Αργίες",color:"#ff8fb1"}];
     var t=new Date(), y=t.getFullYear(), m=t.getMonth(), d=t.getDate(), h=t.getHours();
-    CAL_EVENTS=[{title:"Ημέρα των Ενόπλων Δυνάμεων",start:new Date(y,m,d+1),end:new Date(y,m,d+2),allDay:true,ex:[],cal:2},
+    setEvents([{title:"Ημέρα των Ενόπλων Δυνάμεων",start:new Date(y,m,d+1),end:new Date(y,m,d+2),allDay:true,ex:[],cal:2},
       {title:"Οδοντίατρος",start:new Date(y,m,d,h,0),end:new Date(y,m,d,h+1,0),ex:[],cal:0},
       {title:"Γυμναστήριο",start:new Date(y,m,d+1,10,0),end:new Date(y,m,d+1,10,30),ex:[],cal:1},
       {title:"Συνάντηση ομάδας",start:new Date(y,m,d-14,14,0),end:new Date(y,m,d-14,15,30),rrule:"FREQ=WEEKLY;BYDAY=TH",ex:[],cal:1},
       {title:"Διακοπές Ζαγόρι",start:new Date(y,m,d+14),end:new Date(y,m,d+17),allDay:true,ex:[],cal:0},
-      {title:"Χριστούγεννα",start:new Date(y,11,25),end:new Date(y,11,26),allDay:true,ex:[],cal:2}];
-    drawAll(); return;
+      {title:"Χριστούγεννα",start:new Date(y,11,25),end:new Date(y,11,26),allDay:true,ex:[],cal:2}]);
+    return;
   }
   var saved=load("cal"), cached = saved && saved.v && saved.v.per ? saved.v.per : [];
   Promise.all(CALENDARS.map(function(c, i){
@@ -152,12 +152,23 @@ function loadCalendar(){
     CAL_STALE=false; var all=[], bad=[];
     res.forEach(function(r, i){ if(!r.ok){ bad.push(CALENDARS[i].name); CAL_STALE=true; } if(r.v){ CAL_PER[i]=r.v; all=all.concat(r.v.evs); } });
     if(!all.length && bad.length===CALENDARS.length){ $("cal-body").innerHTML='<div class="err">Δεν φορτώθηκε το ημερολόγιο. Νέα προσπάθεια σε λίγο.</div>'; }
-    else { CAL_EVENTS=all; drawAll(); }
+    else setEvents(all);
     try{ store("cal", { per: CAL_PER.map(function(p){ return p ? { t:p.t, evs:p.evs.map(packEv) } : null; }) }); }catch(e){}
     if(typeof mark==="function") mark("Ημερολόγιο", !bad.length, bad.length ? "χωρίς: "+bad.join(", ") : "");
   });
 }
-function calOf(o){ return CALENDARS[o.cal] || { name:"", color:"#98a3b2" }; }
+// Τα γενέθλια (dashboard-lists.js) μπαίνουν σαν ένα ακόμα ημερολόγιο, με cal: -1
+var CAL_BASE=null, BDAY_CAL={ name:"Γενέθλια", color:"#c08457" };
+function bdays(){ return window.bdayEvents ? bdayEvents() : []; }
+function setEvents(evs){ CAL_BASE=evs; CAL_EVENTS=evs.concat(bdays()); drawAll(); }
+window.calRebuild = function(){ if(CAL_BASE) setEvents(CAL_BASE); };
+// Για την οθόνη «Αύριο»: όσα πιάνουν τη μέρα που απέχει n μέρες από σήμερα. null αν δεν φορτώθηκε κανένα ημερολόγιο.
+window.calDay = function(n){
+  if(!CAL_BASE && !bdays().length) return null;
+  var d=addDays(startOfDay(new Date()), n);
+  return occurrences((CAL_BASE||[]).concat(bdays()), d, addDays(d,1));
+};
+function calOf(o){ return o.cal===-1 ? BDAY_CAL : CALENDARS[o.cal] || { name:"", color:"#98a3b2" }; }
 function drawAll(){ drawCalendar(); drawMini(); if(/\bs3\b/.test(document.documentElement.className)) drawMonth(); }
 
 /* ---------- μικρή κάρτα στην κύρια οθόνη ---------- */
@@ -223,7 +234,7 @@ function drawMonth(){
   var rows=Math.ceil((lead+dim)/7), gStart=addDays(first,-lead), gEnd=addDays(gStart, rows*7);
   $("m-title").innerHTML = MONTHS_N[m]+' <span>'+y+'</span>';
   $("m-today").hidden = (y===today.getFullYear() && m===today.getMonth() && !mSel);
-  $("m-legend").innerHTML = CALENDARS.map(function(c){ return '<span><i style="background:'+c.color+'"></i>'+esc(c.name)+'</span>'; }).join("");
+  $("m-legend").innerHTML = CALENDARS.concat(bdays().length ? [BDAY_CAL] : []).map(function(c){ return '<span><i style="background:'+c.color+'"></i>'+esc(c.name)+'</span>'; }).join("");
   // γεγονότα ανά μέρα (τα πολυήμερα σε κάθε μέρα που καλύπτουν)
   var byDay={}, occ = CAL_EVENTS ? occurrences(CAL_EVENTS, gStart, gEnd) : [];
   occ.forEach(function(o){
@@ -300,7 +311,7 @@ window.calNext = function(){
     .filter(function(o){ return !o.allDay && o.start>=now; }).sort(function(a,b){ return a.start-b.start; })[0];
   if(timed){ var dd=Math.round((startOfDay(timed.start)-today)/86400000);
     return { title:timed.title, start:timed.start, allDay:false, tomorrow:dd===1, day: dd>1 ? DAYS_S[timed.start.getDay()] : "" }; }
-  var ad=occurrences(CAL_EVENTS, today, addDays(today,1)).filter(function(o){ return o.allDay; })[0];
+  var ad=occurrences(CAL_EVENTS, today, addDays(today,1)).filter(function(o){ return o.allDay && o.cal!==-1; })[0];   // τα γενέθλια έχουν δική τους ένδειξη
   return ad ? { title:ad.title, start:ad.start, allDay:true, tomorrow:false } : null;
 };
 

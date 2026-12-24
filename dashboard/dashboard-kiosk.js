@@ -232,7 +232,7 @@ if(has("setWifiGuard")) K.setWifiGuard(C.wifiRestartMin);
 if(has("pageOk")) setTimeout(function(){ K.pageOk(); }, 10000);
 
 var prevCmd = window.tgCommand;
-window.tgCommand = function(c){
+window.tgCommand = function(c, text){
   if(/^(screenshot|screen|οθόνη|οθονη|στιγμιότυπο|στιγμιοτυπο)$/.test(c)) return sendShot();
   if(/^(υγεία|υγεια|health|tablet)$/.test(c)) return "📱 Tablet\n" + healthText(true);
   if(!has("capture") && /^(κάμερα|καμερα|φωτογραφία|φωτογραφια|camera|photo|βίντεο|βιντεο|video|update|ενημέρωση|ενημερωση|rollback|επαναφορά|επαναφορα)$/.test(c))
@@ -243,6 +243,6 @@ window.tgCommand = function(c){
   if(/^(rollback|επαναφορά|επαναφορα)$/.test(c)) return runRollback();
   if(/^(αναβάθμιση|αναβαθμιση|upgrade)$/.test(c))
     return has("appUpdate") ? runAppUpdate() : "Η αναβάθμιση από απόσταση υπάρχει από την έκδοση 1.3. Αυτή τη φορά χρειάζεται καλώδιο.";
-  return prevCmd ? prevCmd(c) : null;
+  return prevCmd ? prevCmd(c, text) : null;
 };
 })();

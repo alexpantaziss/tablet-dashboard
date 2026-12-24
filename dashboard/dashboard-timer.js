@@ -310,9 +310,9 @@ $("sw-reset").addEventListener("click", function(){
 
 /* ---- Telegram: "timer 10", "timer 2,5", "timer stop", "timer" ---- */
 var prevCmd = window.tgCommand;
-window.tgCommand = function(c){
+window.tgCommand = function(c, text){
   var m = /^(timer|χρονόμετρο|χρονομετρο)\b\s*(.*)$/.exec(c || "");
-  if(!m) return prevCmd ? prevCmd(c) : null;
+  if(!m) return prevCmd ? prevCmd(c, text) : null;
   var arg = m[2].trim();
   if(/^(stop|στοπ|σταμάτα|σταματα|τέλος|τελος|0)$/.test(arg)){
     var had = S.end || S.left || S.ringing;
